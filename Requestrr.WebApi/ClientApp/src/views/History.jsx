@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import {
+  Card,
+  CardBody,
+  CardHeader,
+  Container,
+  Table,
+  Row,
+  Col,
+  Button,
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter
+} from "reactstrap";
+import UserHeader from "../components/Headers/UserHeader.jsx";
+
+function History() {
+  const [entries, setEntries] = useState([]);
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const token = useSelector(state => state.user.token);
+  const getTmdbUrl = entry => {
+    if (!entry.mediaId || (entry.mediaType !== "Movie" && entry.mediaType !== "TV Show")) {
+      return null;
+    }
+
+    const mediaType = entry.mediaType === "Movie" ? "movie" : "tv";
+    return `https://www.themoviedb.org/${mediaType}/${entry.mediaId}`;
+  };
+
+  useEffect(() => {
+    fetch("../api/history", {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`
+      }
+    })
+      .then(response => response.ok ? response.json() : Promise.reject())
+      .then(setEntries)
+      .catch(() => setError("Unable to load request history."));
+  }, [token]);
+
+  const deleteHistory = () => {
+    setConfirmOpen(true);
+  };
+
+  const confirmDeleteHistory = () => {
+    setDeleting(true);
+    setError("");
+    fetch("../api/history", {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    })
+      .then(response => response.ok ? setEntries([]) : Promise.reject())
+      .then(() => setConfirmOpen(false))
+      .catch(() => setError("Unable to delete request history."))
+      .finally(() => setDeleting(false));
+  };
+
+  return (
+    <>
+      <UserHeader title="Request history" description="All media requests, requesters, and destination applications." />
+      <Container className="mt--7" fluid>
+        <Row>
+          <Col>
+            <Card className="bg-secondary shadow">
+              <CardHeader className="bg-white border-0">
+                <div className="d-flex justify-content-between align-items-center">
+                  <h3 className="mb-0">Requests</h3>
+                  <Button color="danger" size="sm" onClick={deleteHistory} disabled={deleting || !entries.length}>
+                    {deleting ? "Deleting..." : "Delete all history"}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardBody>
+                {error ? <p className="text-danger">{error}</p> : null}
+                <div className="table-responsive">
+                  <Table className="align-items-center table-flush" responsive>
+                    <thead className="thead-light">
+                      <tr>
+                        <th>Requested</th>
+                        <th>Media</th>
+                        <th>Type</th>
+                        <th>Season</th>
+                        <th>User</th>
+                        <th>Application</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entries.map((entry, index) => (
+                        <tr key={`${entry.requestedAt}-${entry.mediaId}-${index}`}>
+                          <td>{new Date(entry.requestedAt).toLocaleString()}</td>
+                          <td>
+                            {getTmdbUrl(entry) ?
+                              <a href={getTmdbUrl(entry)} target="_blank" rel="noreferrer">{entry.mediaTitle}</a> :
+                              entry.mediaTitle}
+                          </td>
+                          <td>{entry.mediaType}</td>
+                          <td>{entry.season || "—"}</td>
+                          <td>
+                            {entry.avatarUrl ? <img src={entry.avatarUrl} alt="" className="avatar avatar-sm rounded-circle mr-2" /> : null}
+                            {entry.username}
+                          </td>
+                          <td>
+                            {entry.applicationUrl ?
+                              <a href={entry.applicationUrl} target="_blank" rel="noreferrer">{entry.application}</a> :
+                              entry.application}
+                          </td>
+                        </tr>
+                      ))}
+                      {!entries.length && !error ? <tr><td colSpan="6" className="text-center">No requests recorded yet.</td></tr> : null}
+                    </tbody>
+                  </Table>
+                </div>
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
+      </Container>
+      <Modal isOpen={confirmOpen} toggle={() => !deleting && setConfirmOpen(false)}>
+        <ModalHeader toggle={() => !deleting && setConfirmOpen(false)}>Delete request history?</ModalHeader>
+        <ModalBody>
+          This will permanently delete all recorded requests. This action cannot be undone.
+        </ModalBody>
+        <ModalFooter>
+          <Button color="secondary" onClick={() => setConfirmOpen(false)} disabled={deleting}>Cancel</Button>
+          <Button color="danger" onClick={confirmDeleteHistory} disabled={deleting}>
+            {deleting ? "Deleting..." : "Delete all history"}
+          </Button>
+        </ModalFooter>
+      </Modal>
+    </>
+  );
+}
+
+export default History;

@@ -31,6 +31,7 @@ using System.Threading;
 using Microsoft.AspNetCore.Http.Features;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.Music;
+using Requestrr.WebApi.RequestrrBot.History;
 
 namespace Requestrr.WebApi
 {
@@ -91,7 +92,9 @@ namespace Requestrr.WebApi
             }
 
             services.AddSingleton<OmbiClient, OmbiClient>();
+            services.AddSingleton<OverseerrClient, OverseerrClient>();
             services.AddSingleton<RadarrClient, RadarrClient>();
+            services.AddSingleton<SonarrClient, SonarrClient>();
             services.AddSingleton<DiscordSettingsProvider>();
             services.AddSingleton<TvShowsSettingsProvider>();
             services.AddSingleton<MoviesSettingsProvider>();
@@ -107,6 +110,7 @@ namespace Requestrr.WebApi
             services.AddSingleton<SonarrSettingsProvider>();
             services.AddSingleton<LidarrSettingsProvider>();
             services.AddSingleton<RequestrrBot.ChatBot>();
+            services.AddSingleton<HistoryRepository>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
@@ -125,24 +129,46 @@ namespace Requestrr.WebApi
 
             app.UseHttpsRedirection();
 
-            app.UseStaticFiles(new StaticFileOptions
+            var spaBuildRoot = Path.Combine(env.ContentRootPath, "ClientApp/build");
+            var spaIndexPath = Path.Combine(spaBuildRoot, "index.html");
+            var hasSpaBuild = File.Exists(spaIndexPath);
+
+            if (Directory.Exists(spaBuildRoot))
             {
-                FileProvider = new PhysicalFileProvider(Path.Combine(env.ContentRootPath, "ClientApp/build")),
-                RequestPath = !string.IsNullOrWhiteSpace(Program.BaseUrl) ? Program.BaseUrl : string.Empty
-            }); ;
+                app.UseStaticFiles(new StaticFileOptions
+                {
+                    FileProvider = new PhysicalFileProvider(spaBuildRoot),
+                    RequestPath = !string.IsNullOrWhiteSpace(Program.BaseUrl) ? Program.BaseUrl : string.Empty
+                });
+            }
 
             if (!string.IsNullOrWhiteSpace(Program.BaseUrl))
             {
                 app.UsePathBase(Program.BaseUrl);
             }
 
+            app.Use(async (context, next) =>
+            {
+                if (context.Request.Path == "/")
+                {
+                    context.Response.Redirect("/admin/chatclients");
+                    return;
+                }
+
+                await next();
+            });
+
             app.UseRouting();
 
-            app.UseSpaStaticFiles(new StaticFileOptions
+            var spaStaticFilesRoot = Path.Combine(env.ContentRootPath, "ClientApp/build/static");
+            if (Directory.Exists(spaStaticFilesRoot))
             {
-                FileProvider = new PhysicalFileProvider(Path.Combine(env.ContentRootPath, "ClientApp/build/static")),
-                RequestPath = "/static"
-            });
+                app.UseSpaStaticFiles(new StaticFileOptions
+                {
+                    FileProvider = new PhysicalFileProvider(spaStaticFilesRoot),
+                    RequestPath = "/static"
+                });
+            }
 
             app.UseAuthentication();
             app.UseAuthorization();
@@ -154,15 +180,18 @@ namespace Requestrr.WebApi
                     pattern: "{controller}/{action}/{id?}");
             });
 
-            app.UseSpa(spa =>
+            if (hasSpaBuild || env.IsDevelopment())
             {
-                spa.Options.SourcePath = "ClientApp";
-
-                if (env.IsDevelopment())
+                app.UseSpa(spa =>
                 {
-                    spa.UseReactDevelopmentServer(npmScript: "start");
-                }
-            });
+                    spa.Options.SourcePath = "ClientApp";
+
+                    if (env.IsDevelopment())
+                    {
+                        spa.UseReactDevelopmentServer(npmScript: "start");
+                    }
+                });
+            }
 
             _requestrrBot = (RequestrrBot.ChatBot)app.ApplicationServices.GetService(typeof(RequestrrBot.ChatBot));
             _requestrrBot.Start();

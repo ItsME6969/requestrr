@@ -24,6 +24,7 @@ import Music from "./views/Music.jsx"
 import Register from "./views/Register.jsx";
 import Login from "./views/Login.jsx";
 import Logout from "./views/Logout.jsx";
+import History from "./views/History.jsx";
 
 var routes = [
   {
@@ -57,6 +58,14 @@ var routes = [
     component: <Music/>,
     layout: "/admin",
     supportsAnonymousUser: true
+  },
+  {
+    path: "/history",
+    name: "History",
+    icon: "fas fa-history text-cyan",
+    component: <History/>,
+    layout: "/admin",
+    supportsAnonymousUser: false
   },
   {
     path: "/account",
