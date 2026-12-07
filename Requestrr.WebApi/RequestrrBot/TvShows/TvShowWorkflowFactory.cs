@@ -10,6 +10,7 @@ using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.Notifications;
 using Requestrr.WebApi.RequestrrBot.Notifications.TvShows;
+using Requestrr.WebApi.RequestrrBot.History;
 
 namespace Requestrr.WebApi.RequestrrBot.TvShows
 {
@@ -21,6 +22,7 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
         private OverseerrClient _overseerrClient;
         private OmbiClient _ombiDownloadClient;
         private SonarrClient _sonarrDownloadClient;
+        private readonly HistoryRepository _historyRepository;
 
         public TvShowWorkflowFactory(
             TvShowsSettingsProvider tvShowsSettingsProvider,
@@ -29,6 +31,18 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             OverseerrClient overseerrClient,
             OmbiClient ombiDownloadClient,
             SonarrClient radarrDownloadClient)
+            : this(tvShowsSettingsProvider, settingsProvider, notificationsRepository, overseerrClient, ombiDownloadClient, radarrDownloadClient, null)
+        {
+        }
+
+        public TvShowWorkflowFactory(
+            TvShowsSettingsProvider tvShowsSettingsProvider,
+            DiscordSettingsProvider settingsProvider,
+            TvShowNotificationsRepository notificationsRepository,
+            OverseerrClient overseerrClient,
+            OmbiClient ombiDownloadClient,
+            SonarrClient radarrDownloadClient,
+            HistoryRepository historyRepository)
         {
             _tvShowsSettingsProvider = tvShowsSettingsProvider;
             _settingsProvider = settingsProvider;
@@ -36,6 +50,7 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             _overseerrClient = overseerrClient;
             _ombiDownloadClient = ombiDownloadClient;
             _sonarrDownloadClient = radarrDownloadClient;
+            _historyRepository = historyRepository;
         }
 
         public TvShowRequestingWorkflow CreateRequestingWorkflow(DiscordInteraction interaction, int categoryId)
@@ -48,13 +63,16 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
                 issueSearcher = (ITvShowIssueSearcher)searcher;
 
 
-            return new TvShowRequestingWorkflow(new TvShowUserRequester(interaction.User.Id.ToString(), interaction.User.Username),
+            return new TvShowRequestingWorkflow(new TvShowUserRequester(interaction.User.Id.ToString(), interaction.User.Username, interaction.User.AvatarUrl),
                                                 categoryId,
                                                 GetTvShowClient<ITvShowSearcher>(settings),
                                                 GetTvShowClient<ITvShowRequester>(settings),
                                                 new DiscordTvShowUserInterface(interaction, issueSearcher),
                                                 CreateMovieNotificationWorkflow(interaction, settings, GetTvShowClient<ITvShowSearcher>(settings)),
-                                                _tvShowsSettingsProvider.Provide());
+                                                _tvShowsSettingsProvider.Provide(),
+                                                _historyRepository,
+                                                settings.TvShowDownloadClient.ToString(),
+                                                GetApplicationBaseUrl(settings));
         }
         
         
@@ -69,7 +87,7 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
                 issueSearcher = (ITvShowIssueSearcher)searcher;
             }
 
-            return new TvShowIssueWorkflow(new TvShowUserRequester(interaction.User.Id.ToString(), interaction.User.Username),
+            return new TvShowIssueWorkflow(new TvShowUserRequester(interaction.User.Id.ToString(), interaction.User.Username, interaction.User.AvatarUrl),
                 categoryId,
                 GetTvShowClient<ITvShowSearcher>(settings),
                 GetTvShowClient<ITvShowRequester>(settings),
@@ -138,6 +156,15 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             {
                 throw new Exception($"Invalid configured tv show download client {settings.TvShowDownloadClient}");
             }
+        }
+
+        private string GetApplicationBaseUrl(DiscordSettings settings)
+        {
+            if (settings.TvShowDownloadClient == DownloadClient.Overseerr)
+                return _overseerrClient.GetWebBaseUrl();
+            if (settings.TvShowDownloadClient == DownloadClient.Sonarr)
+                return _sonarrDownloadClient.GetWebBaseUrl();
+            return null;
         }
     }
 }

@@ -6,6 +6,7 @@ using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.Notifications;
 using Requestrr.WebApi.RequestrrBot.Notifications.Music;
+using Requestrr.WebApi.RequestrrBot.History;
 using System;
 using System.Linq;
 
@@ -16,17 +17,28 @@ namespace Requestrr.WebApi.RequestrrBot.Music
         private readonly DiscordSettingsProvider _settingsProvider;
         private readonly MusicNotificationsRepository _notificationsRepository;
         private LidarrClient _lidarrClient;
+        private readonly HistoryRepository _historyRepository;
 
 
         public MusicWorkflowFactory(
             DiscordSettingsProvider settingsProvider,
             MusicNotificationsRepository musicNotificationsRepository,
             LidarrClient lidarrClient
+        ) : this(settingsProvider, musicNotificationsRepository, lidarrClient, null)
+        {
+        }
+
+        public MusicWorkflowFactory(
+            DiscordSettingsProvider settingsProvider,
+            MusicNotificationsRepository musicNotificationsRepository,
+            LidarrClient lidarrClient,
+            HistoryRepository historyRepository
         )
         {
             _settingsProvider = settingsProvider;
             _notificationsRepository = musicNotificationsRepository;
             _lidarrClient = lidarrClient;
+            _historyRepository = historyRepository;
         }
 
 
@@ -36,13 +48,16 @@ namespace Requestrr.WebApi.RequestrrBot.Music
             return new MusicRequestingWorkflow(
                 new MusicUserRequester(
                     interaction.User.Id.ToString(),
-                    interaction.User.Username
+                    interaction.User.Username,
+                    interaction.User.AvatarUrl
                     ),
                 categoryId,
                 GetMusicClient<IMusicSearcher>(settings),
                 GetMusicClient<IMusicRequester>(settings),
                 new DiscordMusicUserInterface(interaction, GetMusicClient<IMusicSearcher>(settings)),
-                CreateMusicNotificationWorkflow(interaction, settings)
+                CreateMusicNotificationWorkflow(interaction, settings),
+                _historyRepository,
+                settings.MusicDownloadClient.ToString()
                 );
         }
 

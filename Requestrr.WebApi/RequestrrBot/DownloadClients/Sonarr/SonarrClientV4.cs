@@ -351,7 +351,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
                 }
             }));
 
+            var responseContent = await response.Content.ReadAsStringAsync();
             await response.ThrowIfNotSuccessfulAsync("SonarrSeriesCreation failed", x => x.error);
+            tvShow.DownloadClientId = JsonConvert.DeserializeObject<JSONTvShow>(responseContent).id?.ToString();
         }
 
         private async Task UpdateSonarrTvSeriesAsync(TvShowRequest request, TvShow tvShow, IReadOnlyList<TvSeason> seasons, int? requesterTagId = null)

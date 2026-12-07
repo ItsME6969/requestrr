@@ -19,6 +19,13 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
             _settingsProvider = RadarrSettingsProvider;
         }
 
+        public string GetWebBaseUrl()
+        {
+            var settings = _settingsProvider.Provide();
+            var protocol = settings.UseSSL ? "https" : "http";
+            return $"{protocol}://{settings.Hostname}:{settings.Port}{settings.BaseUrl}".TrimEnd('/');
+        }
+
         public static Task TestConnectionAsync(HttpClient httpClient, ILogger<RadarrClient> logger, RadarrSettings settings)
         {
             if (settings.Version == "2")

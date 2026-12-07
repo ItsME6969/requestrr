@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Requestrr.WebApi.RequestrrBot.History;
 using Requestrr.WebApi.RequestrrBot.TvShows.SeasonsRequestWorkflows;
 
 namespace Requestrr.WebApi.RequestrrBot.TvShows
@@ -15,6 +16,9 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
         private readonly ITvShowUserInterface _userInterface;
         private readonly ITvShowNotificationWorkflow _tvShowNotificationWorkflow;
         private readonly TvShowsSettings _settings;
+        private readonly HistoryRepository _historyRepository;
+        private readonly string _application;
+        private readonly string _applicationBaseUrl;
 
         public TvShowRequestingWorkflow(
             TvShowUserRequester user,
@@ -23,7 +27,10 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             ITvShowRequester requester,
             ITvShowUserInterface userInterface,
             ITvShowNotificationWorkflow tvShowNotificationWorkflow,
-            TvShowsSettings settings)
+            TvShowsSettings settings,
+            HistoryRepository historyRepository = null,
+            string application = null,
+            string applicationBaseUrl = null)
         {
             _user = user;
             _categoryId = categoryId;
@@ -32,6 +39,9 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             _userInterface = userInterface;
             _tvShowNotificationWorkflow = tvShowNotificationWorkflow;
             _settings = settings;
+            _historyRepository = historyRepository;
+            _application = application;
+            _applicationBaseUrl = applicationBaseUrl;
         }
 
         public async Task SearchTvShowAsync(string tvShowName)
@@ -173,15 +183,15 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             switch (selectedSeason)
             {
                 case FutureTvSeasons futureTvSeasons:
-                    await new FutureSeasonsRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow)
+                    await new FutureSeasonsRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow, _historyRepository, _application, _applicationBaseUrl)
                         .HandleSelectionAsync(new TvShowRequest(_user, _categoryId), tvShow, futureTvSeasons);
                     break;
                 case AllTvSeasons allTvSeasons:
-                    await new AllSeasonsRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow)
+                    await new AllSeasonsRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow, _historyRepository, _application, _applicationBaseUrl)
                         .HandleSelectionAsync(new TvShowRequest(_user, _categoryId), tvShow, allTvSeasons);
                     break;
                 case NormalTvSeason normalTvSeason:
-                    await new NormalTvSeasonRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow)
+                    await new NormalTvSeasonRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow, _historyRepository, _application, _applicationBaseUrl)
                         .HandleSelectionAsync(new TvShowRequest(_user, _categoryId), tvShow, normalTvSeason);
                     break;
                 default:
@@ -197,15 +207,15 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             switch (selectedSeason)
             {
                 case FutureTvSeasons futureTvSeasons:
-                    await new FutureSeasonsRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow)
+                    await new FutureSeasonsRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow, _historyRepository, _application, _applicationBaseUrl)
                         .RequestAsync(new TvShowRequest(_user, _categoryId), tvShow, futureTvSeasons);
                     break;
                 case AllTvSeasons allTvSeasons:
-                    await new AllSeasonsRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow)
+                    await new AllSeasonsRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow, _historyRepository, _application, _applicationBaseUrl)
                         .RequestAsync(new TvShowRequest(_user, _categoryId), tvShow, allTvSeasons);
                     break;
                 case NormalTvSeason normalTvSeason:
-                    await new NormalTvSeasonRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow)
+                    await new NormalTvSeasonRequestingWorkflow(_searcher, _requester, _userInterface, _tvShowNotificationWorkflow, _historyRepository, _application, _applicationBaseUrl)
                         .RequestAsync(new TvShowRequest(_user, _categoryId), tvShow, normalTvSeason);
                     break;
                 default:

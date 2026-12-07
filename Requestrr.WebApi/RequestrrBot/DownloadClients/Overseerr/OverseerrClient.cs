@@ -24,6 +24,12 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
         private OverseerrSettingsProvider _overseerrSettingsProvider;
         private OverseerrSettings OverseerrSettings => _overseerrSettingsProvider.Provide();
         private string BaseURL => GetBaseURL(OverseerrSettings);
+
+        public string GetWebBaseUrl()
+        {
+            var apiPathIndex = BaseURL.IndexOf("/api/", StringComparison.OrdinalIgnoreCase);
+            return (apiPathIndex >= 0 ? BaseURL.Substring(0, apiPathIndex) : BaseURL).TrimEnd('/');
+        }
         private ConcurrentDictionary<string, int> _requesterIdToOverseerUserID = new ConcurrentDictionary<string, int>();
         private ConcurrentDictionary<string, string> _requesterIdToOverseerDisplayName = new ConcurrentDictionary<string, string>();
         private static OverseerrTvShowCategory DefaultTvShowCategory = new OverseerrTvShowCategory { Is4K = false };
@@ -421,7 +427,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             try
             {
                 HttpResponseMessage response = null;
-                var overseerrUser = await FindLinkedOverseerUserAsync(request.User.UserId, request.User.Username, OverseerrSettings.Movies.DefaultApiUserId);
+                var overseerrUser = await FindLinkedOverseerUserAsync(request.User.UserId, request.User.Username, request.User.AvatarUrl, OverseerrSettings.Movies.DefaultApiUserId);
                 var requesterTag = RequesterTagHelper.CreateTag(request.User.UserId, request.User.Username);
 
                 if (OverseerrSettings.Movies.Categories.Any())
@@ -743,7 +749,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                         : new HashSet<int> { season.SeasonNumber };
 
                 HttpResponseMessage response = null;
-                var overseerrUser = await FindLinkedOverseerUserAsync(request.User.UserId, request.User.Username, OverseerrSettings.TvShows.DefaultApiUserId);
+                var overseerrUser = await FindLinkedOverseerUserAsync(request.User.UserId, request.User.Username, request.User.AvatarUrl, OverseerrSettings.TvShows.DefaultApiUserId);
                 var requesterTag = RequesterTagHelper.CreateTag(request.User.UserId, request.User.Username);
 
                 if (OverseerrSettings.TvShows.Categories.Any())
@@ -929,14 +935,40 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             return false;
         }
 
-        private async Task<string> FindLinkedOverseerUserAsync(string userId, string username, string defaultApiUserID)
+        private async Task<string> FindLinkedOverseerUserAsync(string userId, string username, string avatarUrl, string defaultApiUserID)
         {
             if (await FindLinkedOverseerUserAsync(userId))
                 return _requesterIdToOverseerUserID[userId].ToString();
 
+            try
+            {
+                var externalUser = await EnsureOverseerExternalUserAsync(userId, username, avatarUrl);
+                _requesterIdToOverseerUserID[userId] = externalUser.ID;
+                _requesterIdToOverseerDisplayName[userId] = externalUser.DisplayName ?? username;
+                return externalUser.ID.ToString();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not create or update the Discord requester in Overseerr; falling back to the configured default user.");
+            }
+
             return !string.IsNullOrWhiteSpace(defaultApiUserID) && int.TryParse(defaultApiUserID, out var defaultUserId)
                 ? defaultUserId.ToString()
                 : null;
+        }
+
+        private async Task<JSONExternalUserResult> EnsureOverseerExternalUserAsync(string userId, string username, string requestAvatarUrl)
+        {
+            var response = await HttpPostAsync(null, $"{BaseURL}user/external", JsonConvert.SerializeObject(new
+            {
+                provider = "discord",
+                externalId = userId,
+                displayName = username,
+                avatar = requestAvatarUrl,
+            }));
+            var jsonResponse = await response.Content.ReadAsStringAsync();
+            await response.ThrowIfNotSuccessfulAsync("OverseerrUpsertExternalUser failed", x => x.error);
+            return JsonConvert.DeserializeObject<JSONExternalUserResult>(jsonResponse);
         }
 
         private async Task<string> FindLinkedOverseerUserDisplayNameAsync(string userId, string username)
@@ -1327,6 +1359,15 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
         {
             [JsonProperty("id")]
             public int ID { get; set; }
+            [JsonProperty("displayName")]
+            public string DisplayName { get; set; }
+        }
+
+        public class JSONExternalUserResult
+        {
+            [JsonProperty("id")]
+            public int ID { get; set; }
+
             [JsonProperty("displayName")]
             public string DisplayName { get; set; }
         }

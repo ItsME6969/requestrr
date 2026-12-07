@@ -21,12 +21,10 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients
                 normalizedUserId = "unknown";
             }
 
-            var idSuffix = normalizedUserId.Length > 6
-                ? normalizedUserId.Substring(normalizedUserId.Length - 6)
-                : normalizedUserId;
-
-            var tag = $"requestrr-{normalizedUsername}-{idSuffix}";
-            return tag.Length <= 64 ? tag : $"requestrr-{normalizedUsername.Substring(0, Math.Max(1, 64 - idSuffix.Length - 16))}-{idSuffix}";
+            // Keep the complete Discord snowflake so downstream services can
+            // use the requester tag to address the original Discord user.
+            var tag = $"requestrr-{normalizedUsername}-{normalizedUserId}";
+            return tag.Length <= 64 ? tag : $"requestrr-{normalizedUsername.Substring(0, Math.Max(1, 64 - normalizedUserId.Length - 16))}-{normalizedUserId}";
         }
 
         private static string Normalize(string value)

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Requestrr.WebApi.RequestrrBot.History;
 
 namespace Requestrr.WebApi.RequestrrBot.Music
 {
@@ -13,6 +14,8 @@ namespace Requestrr.WebApi.RequestrrBot.Music
         private readonly IMusicRequester _requester;
         private readonly IMusicUserInterface _userInterface;
         private readonly IMusicNotificationWorkflow _notificationWorkflow;
+        private readonly HistoryRepository _historyRepository;
+        private readonly string _application;
 
 
         public MusicRequestingWorkflow(
@@ -21,7 +24,9 @@ namespace Requestrr.WebApi.RequestrrBot.Music
             IMusicSearcher searcher,
             IMusicRequester requester,
             IMusicUserInterface userInterface,
-            IMusicNotificationWorkflow notificationWorkflow
+            IMusicNotificationWorkflow notificationWorkflow,
+            HistoryRepository historyRepository = null,
+            string application = null
         )
         {
             _categoryId = categoryId;
@@ -30,6 +35,8 @@ namespace Requestrr.WebApi.RequestrrBot.Music
             _requester = requester;
             _userInterface = userInterface;
             _notificationWorkflow = notificationWorkflow;
+            _historyRepository = historyRepository;
+            _application = application;
         }
 
 
@@ -109,6 +116,17 @@ namespace Requestrr.WebApi.RequestrrBot.Music
             }
             else
             {
+                _historyRepository?.Add(new RequestHistoryEntry
+                {
+                    RequestedAt = DateTime.UtcNow,
+                    MediaType = "Music",
+                    MediaTitle = musicArtist.ArtistName,
+                    MediaId = musicArtist.ArtistId,
+                    UserId = _user.UserId,
+                    Username = _user.Username,
+                    AvatarUrl = _user.AvatarUrl,
+                    Application = _application
+                });
                 await _userInterface.DisplayArtistRequestSuccessAsync(musicArtist);
                 await _notificationWorkflow.NotifyForNewRequestAsync(_user.UserId, musicArtist);
             }

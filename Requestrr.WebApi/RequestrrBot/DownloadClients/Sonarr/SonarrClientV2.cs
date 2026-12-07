@@ -340,7 +340,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
                 }
             }));
 
+            var responseContent = await response.Content.ReadAsStringAsync();
             await response.ThrowIfNotSuccessfulAsync("SonarrSeriesCreation failed", x => x.error);
+            tvShow.DownloadClientId = JsonConvert.DeserializeObject<JSONTvShow>(responseContent).id?.ToString();
 
             jsonResponse = await response.Content.ReadAsStringAsync();
             dynamic sonarrTvShow = JObject.Parse(jsonResponse);

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Requestrr.WebApi.RequestrrBot.History;
 
 namespace Requestrr.WebApi.RequestrrBot.Movies
 {
@@ -13,6 +14,9 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
         private readonly IMovieRequester _requester;
         private readonly IMovieUserInterface _userInterface;
         private readonly IMovieNotificationWorkflow _notificationWorkflow;
+        private readonly HistoryRepository _historyRepository;
+        private readonly string _application;
+        private readonly string _applicationBaseUrl;
 
         public MovieRequestingWorkflow(
             MovieUserRequester user,
@@ -20,7 +24,10 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
             IMovieSearcher searcher,
             IMovieRequester requester,
             IMovieUserInterface userInterface,
-            IMovieNotificationWorkflow movieNotificationWorkflow)
+            IMovieNotificationWorkflow movieNotificationWorkflow,
+            HistoryRepository historyRepository = null,
+            string application = null,
+            string applicationBaseUrl = null)
         {
             _categoryId = categoryId;
             _user = user;
@@ -28,6 +35,9 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
             _requester = requester;
             _userInterface = userInterface;
             _notificationWorkflow = movieNotificationWorkflow;
+            _historyRepository = historyRepository;
+            _application = application;
+            _applicationBaseUrl = applicationBaseUrl;
         }
 
         public async Task SearchMovieAsync(string movieName)
@@ -115,9 +125,31 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
             }
             else
             {
+                _historyRepository?.Add(new RequestHistoryEntry
+                {
+                    RequestedAt = DateTime.UtcNow,
+                    MediaType = "Movie",
+                    MediaTitle = movie.Title,
+                    MediaId = movie.TheMovieDbId,
+                    UserId = _user.UserId,
+                    Username = _user.Username,
+                    AvatarUrl = _user.AvatarUrl,
+                    Application = _application,
+                    ApplicationUrl = BuildApplicationUrl("movie", GetApplicationMediaId(movie))
+                });
                 await _userInterface.DisplayRequestSuccessAsync(movie);
                 await _notificationWorkflow.NotifyForNewRequestAsync(_user.UserId, movie);
             }
+        }
+
+        private string BuildApplicationUrl(string mediaType, string mediaId)
+        {
+            return string.IsNullOrWhiteSpace(_applicationBaseUrl) ? null : $"{_applicationBaseUrl}/{mediaType}/{mediaId}";
+        }
+
+        private string GetApplicationMediaId(Movie movie)
+        {
+            return movie.TheMovieDbId;
         }
 
         private static bool CanBeRequested(Movie movie)

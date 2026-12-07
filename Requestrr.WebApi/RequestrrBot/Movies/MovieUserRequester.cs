@@ -4,11 +4,13 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
     {
         public string UserId { get; }
         public string Username { get; }
+        public string AvatarUrl { get; }
 
-        public MovieUserRequester(string userId, string username)
+        public MovieUserRequester(string userId, string username, string avatarUrl = null)
         {
             UserId = userId;
             Username = username;
+            AvatarUrl = avatarUrl;
         }
     }
 }
