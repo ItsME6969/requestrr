@@ -15,6 +15,7 @@ import {
   ModalFooter
 } from "reactstrap";
 import UserHeader from "../components/Headers/UserHeader.jsx";
+import "./MobileRecords.css";
 
 function History() {
   const [entries, setEntries] = useState([]);
@@ -119,9 +120,21 @@ function History() {
                   </Button>
                 </div>
               </CardHeader>
-              <CardBody>
+              <CardBody className="records-body">
                 {error ? <p className="text-danger">{error}</p> : null}
-                <div className="table-responsive">
+                <div className="records-mobile">
+                  {entries.map((entry, index) => (
+                    <article className="record-card" key={`${entry.requestedAt}-${entry.mediaId}-${index}`}>
+                      <div className="record-title">{getTmdbUrl(entry) ? <a href={getTmdbUrl(entry)} target="_blank" rel="noreferrer">{entry.mediaTitle}</a> : entry.mediaTitle}</div>
+                      <div className="record-meta">{entry.mediaType}{entry.season ? ` · ${entry.season}` : ""}</div>
+                      <div className="record-row"><span>Requested</span><span>{new Date(entry.requestedAt).toLocaleString()}</span></div>
+                      <div className="record-row"><span>User</span><span>{entry.avatarUrl ? <img src={entry.avatarUrl} alt="" className="avatar avatar-sm rounded-circle mr-2" /> : null}{getDiscordUrl(entry) ? <a href={getDiscordUrl(entry)} target="_blank" rel="noreferrer">{entry.username}</a> : entry.username}</span></div>
+                      <div className="record-row"><span>Application</span><span>{entry.applicationUrl ? <a href={entry.applicationUrl} target="_blank" rel="noreferrer">{entry.application}</a> : entry.application}</span></div>
+                    </article>
+                  ))}
+                  {!entries.length && !error && !loadingMore ? <p className="records-empty">No requests recorded yet.</p> : null}
+                </div>
+                <div className="table-responsive records-desktop">
                   <Table className="align-items-center table-flush" responsive>
                     <thead className="thead-light">
                       <tr>

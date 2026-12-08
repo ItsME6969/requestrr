@@ -16,6 +16,7 @@ import {
   Table
 } from "reactstrap";
 import UserHeader from "../components/Headers/UserHeader.jsx";
+import "./MobileRecords.css";
 
 const pageSize = 100;
 const levels = ["", "Trace", "Debug", "Information", "Warning", "Error", "Critical"];
@@ -172,15 +173,24 @@ function Logs() {
                     {deleting ? "Deleting..." : "Delete all logs"}
                   </Button>
                 </div>
-                <Row className="mt-3" style={{ marginLeft: 0, marginRight: 0 }}>
+                <Row className="mt-3 records-filters" style={{ marginLeft: 0, marginRight: 0 }}>
                   <Col md="3" className="mb-2" style={{ minWidth: 0 }}><Input type="select" value={level} onChange={event => setLevel(event.target.value)}>{levels.map(item => <option key={item} value={item}>{item || "All levels"}</option>)}</Input></Col>
                   <Col md="4" className="mb-2" style={{ minWidth: 0 }}><Input placeholder="Filter category" value={category} onChange={event => setCategory(event.target.value)} /></Col>
                   <Col md="5" className="mb-2" style={{ minWidth: 0 }}><Input placeholder="Search message or exception" value={search} onChange={event => setSearch(event.target.value)} /></Col>
                 </Row>
               </CardHeader>
-              <CardBody>
+              <CardBody className="records-body">
                 {error ? <p className="text-danger">{error}</p> : null}
-                <div style={{ width: "100%", overflowX: "hidden" }}>
+                <div className="records-mobile">
+                  {entries.map(entry => <article className="record-card log-card" key={entry.id}>
+                    <div className="log-card-heading"><strong className={levelClass(entry.level)}>{entry.level}</strong><time>{new Date(entry.timestamp).toLocaleString()}</time></div>
+                    <div className="log-card-message">{entry.message}</div>
+                    <div className="log-card-category">{entry.category}</div>
+                    {entry.exception ? <details className="mt-2"><summary>Exception details</summary><pre>{entry.exception}</pre></details> : null}
+                  </article>)}
+                  {!entries.length && !loading && !error ? <p className="records-empty">No logs recorded.</p> : null}
+                </div>
+                <div className="records-desktop" style={{ width: "100%", overflowX: "hidden" }}>
                   <Table className="align-items-center table-flush" style={{ tableLayout: "fixed", width: "100%", maxWidth: "100%" }}>
                     <thead className="thead-light"><tr><th style={{ width: "150px", whiteSpace: "normal" }}>Time</th><th style={{ width: "125px", minWidth: "125px", whiteSpace: "nowrap" }}>Level</th><th style={{ width: "22%", whiteSpace: "normal" }}>Category</th><th style={{ whiteSpace: "normal" }}>Message</th></tr></thead>
                     <tbody>

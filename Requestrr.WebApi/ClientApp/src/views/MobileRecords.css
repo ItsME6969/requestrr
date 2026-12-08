@@ -1,0 +1,30 @@
+.records-mobile { display: none; }
+
+@media (max-width: 767.98px) {
+  .records-desktop { display: none; }
+  .records-mobile { display: grid; gap: 12px; }
+  .records-body { padding: 16px; }
+  .records-filters > [class*="col-"] { padding-left: 0; padding-right: 0; }
+  .record-card {
+    min-width: 0;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e3e8f0;
+    border-radius: 8px;
+    color: #525f7f;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+  }
+  .record-title { font-size: 1rem; font-weight: 600; color: #32325d; }
+  .record-meta { margin: 3px 0 12px; color: #8898aa; font-size: .8rem; }
+  .record-row { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding-top: 7px; }
+  .record-row > :first-child { color: #8898aa; flex-shrink: 0; }
+  .record-row > :last-child { min-width: 0; text-align: right; }
+  .log-card-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .log-card-heading time { color: #8898aa; font-size: .75rem; text-align: right; }
+  .log-card-message { margin-top: 8px; white-space: pre-wrap; }
+  .log-card-category { margin-top: 8px; color: #8898aa; font-size: .75rem; }
+  .log-card details { color: #525f7f; }
+  .log-card pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
+  .records-empty { margin: 0; padding: 20px 0; text-align: center; color: #8898aa; }
+}
