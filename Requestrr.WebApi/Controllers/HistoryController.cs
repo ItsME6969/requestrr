@@ -27,9 +27,12 @@ namespace Requestrr.WebApi.Controllers
         }
 
         [HttpGet]
-        public IActionResult Get()
+        public IActionResult Get([FromQuery] int skip = 0, [FromQuery] int take = 25)
         {
-            var entries = _historyRepository.GetAll();
+            skip = Math.Max(0, skip);
+            take = Math.Clamp(take, 1, 100);
+            var page = _historyRepository.GetPage(skip, take);
+            var entries = page.Entries;
             foreach (var entry in entries)
             {
                 if (!string.IsNullOrWhiteSpace(entry.ApplicationUrl) || string.IsNullOrWhiteSpace(entry.MediaId))
@@ -58,7 +61,12 @@ namespace Requestrr.WebApi.Controllers
                 }
             }
 
-            return Ok(entries);
+            return Ok(new
+            {
+                entries,
+                total = page.Total,
+                hasMore = skip + entries.Count < page.Total
+            });
         }
 
         [HttpDelete]

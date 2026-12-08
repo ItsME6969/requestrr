@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import {
   Card,
@@ -21,7 +21,11 @@ function History() {
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadMoreRef = useRef(null);
   const token = useSelector(state => state.user.token);
+  const pageSize = 25;
   const getTmdbUrl = entry => {
     if (!entry.mediaId || (entry.mediaType !== "Movie" && entry.mediaType !== "TV Show")) {
       return null;
@@ -31,17 +35,54 @@ function History() {
     return `https://www.themoviedb.org/${mediaType}/${entry.mediaId}`;
   };
 
+  const getDiscordUrl = entry => entry.userId ? `https://discord.com/users/${entry.userId}` : null;
+
   useEffect(() => {
-    fetch("../api/history", {
+    setEntries([]);
+    setHasMore(false);
+    setLoadingMore(true);
+    fetch(`../api/history?skip=0&take=${pageSize}`, {
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${token}`
       }
     })
       .then(response => response.ok ? response.json() : Promise.reject())
-      .then(setEntries)
-      .catch(() => setError("Unable to load request history."));
+      .then(data => {
+        setEntries(data.entries || []);
+        setHasMore(Boolean(data.hasMore));
+      })
+      .catch(() => setError("Unable to load request history."))
+      .finally(() => setLoadingMore(false));
   }, [token]);
+
+  useEffect(() => {
+    if (!loadMoreRef.current || !hasMore || loadingMore) {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setLoadingMore(true);
+        fetch(`../api/history?skip=${entries.length}&take=${pageSize}`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`
+          }
+        })
+          .then(response => response.ok ? response.json() : Promise.reject())
+          .then(data => {
+            setEntries(current => [...current, ...(data.entries || [])]);
+            setHasMore(Boolean(data.hasMore));
+          })
+          .catch(() => setError("Unable to load more request history."))
+          .finally(() => setLoadingMore(false));
+      }
+    }, { rootMargin: "200px" });
+
+    observer.observe(loadMoreRef.current);
+    return () => observer.disconnect();
+  }, [entries.length, hasMore, loadingMore, token]);
 
   const deleteHistory = () => {
     setConfirmOpen(true);
@@ -57,6 +98,7 @@ function History() {
       }
     })
       .then(response => response.ok ? setEntries([]) : Promise.reject())
+      .then(() => setHasMore(false))
       .then(() => setConfirmOpen(false))
       .catch(() => setError("Unable to delete request history."))
       .finally(() => setDeleting(false));
@@ -104,7 +146,9 @@ function History() {
                           <td>{entry.season || "—"}</td>
                           <td>
                             {entry.avatarUrl ? <img src={entry.avatarUrl} alt="" className="avatar avatar-sm rounded-circle mr-2" /> : null}
-                            {entry.username}
+                            {getDiscordUrl(entry) ?
+                              <a href={getDiscordUrl(entry)} target="_blank" rel="noreferrer">{entry.username}</a> :
+                              entry.username}
                           </td>
                           <td>
                             {entry.applicationUrl ?
@@ -117,6 +161,10 @@ function History() {
                     </tbody>
                   </Table>
                 </div>
+                {hasMore ?
+                  <div ref={loadMoreRef} className="text-center text-muted mt-4">
+                    {loadingMore ? "Loading more requests..." : "Scroll for more requests"}
+                  </div> : null}
               </CardBody>
             </Card>
           </Col>

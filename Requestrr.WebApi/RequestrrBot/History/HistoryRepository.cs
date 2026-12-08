@@ -20,6 +20,19 @@ namespace Requestrr.WebApi.RequestrrBot.History
             }
         }
 
+        public HistoryPage GetPage(int skip, int take)
+        {
+            lock (_lock)
+            {
+                var entries = Read().OrderByDescending(x => x.RequestedAt).ToArray();
+                return new HistoryPage
+                {
+                    Entries = entries.Skip(skip).Take(take).ToArray(),
+                    Total = entries.Length
+                };
+            }
+        }
+
         public void Add(RequestHistoryEntry entry)
         {
             lock (_lock)
@@ -52,5 +65,11 @@ namespace Requestrr.WebApi.RequestrrBot.History
             return JsonConvert.DeserializeObject<List<RequestHistoryEntry>>(File.ReadAllText(FilePath))
                 ?? new List<RequestHistoryEntry>();
         }
+    }
+
+    public class HistoryPage
+    {
+        public IReadOnlyList<RequestHistoryEntry> Entries { get; set; }
+        public int Total { get; set; }
     }
 }
