@@ -29,7 +29,7 @@ function AuthFooter() {
             <Col xl="6">
               <div className="copyright d-flex justify-content-center text-center text-xl-left text-muted">
                 © {new Date().getFullYear()}{" "}
-                Requestrr (v2.1.10)
+                Requestrr (v3.0.0)
               </div>
             </Col>
           </Row>
