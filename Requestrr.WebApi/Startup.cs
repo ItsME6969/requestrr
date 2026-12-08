@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.SpaServices.ReactDevelopmentServer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using System;
 using Requestrr.WebApi.config;
@@ -32,6 +33,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.Music;
 using Requestrr.WebApi.RequestrrBot.History;
+using Requestrr.WebApi.Logging;
 
 namespace Requestrr.WebApi
 {
@@ -77,6 +79,19 @@ namespace Requestrr.WebApi
                 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     .AddJwtBearer(options =>
                     {
+                        options.Events = new JwtBearerEvents
+                        {
+                            OnMessageReceived = context =>
+                            {
+                                var accessToken = context.Request.Query["access_token"];
+                                if (!string.IsNullOrWhiteSpace(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/api/logs/ws"))
+                                {
+                                    context.Token = accessToken;
+                                }
+
+                                return Task.CompletedTask;
+                            }
+                        };
                         options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
                         {
                             ValidateIssuer = true,
@@ -102,6 +117,8 @@ namespace Requestrr.WebApi
             services.AddSingleton<OmbiSettingsProvider>();
             services.AddSingleton<OverseerrSettingsProvider>();
             services.AddSingleton<OverseerrUserMappingStore>();
+            services.AddSingleton<LogStore>();
+            services.AddSingleton<ILoggerProvider, PersistentLogProvider>();
             services.AddHostedService<OverseerrUserSyncService>();
             services.AddSingleton<BotClientSettingsProvider>();
             services.AddSingleton<ChatClientsSettingsProvider>();
@@ -130,6 +147,7 @@ namespace Requestrr.WebApi
             }
 
             app.UseHttpsRedirection();
+            app.UseWebSockets();
 
             var spaBuildRoot = Path.Combine(env.ContentRootPath, "ClientApp/build");
             var spaIndexPath = Path.Combine(spaBuildRoot, "index.html");

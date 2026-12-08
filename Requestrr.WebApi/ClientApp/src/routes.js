@@ -25,6 +25,7 @@ import Register from "./views/Register.jsx";
 import Login from "./views/Login.jsx";
 import Logout from "./views/Logout.jsx";
 import History from "./views/History.jsx";
+import Logs from "./views/Logs.jsx";
 
 var routes = [
   {
@@ -64,6 +65,14 @@ var routes = [
     name: "History",
     icon: "fas fa-history text-cyan",
     component: <History/>,
+    layout: "/admin",
+    supportsAnonymousUser: false
+  },
+  {
+    path: "/logs",
+    name: "Logs",
+    icon: "fas big fa-terminal text-red",
+    component: <Logs/>,
     layout: "/admin",
     supportsAnonymousUser: false
   },
