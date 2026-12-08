@@ -101,6 +101,8 @@ namespace Requestrr.WebApi
             services.AddSingleton<MusicSettingsProvider>();
             services.AddSingleton<OmbiSettingsProvider>();
             services.AddSingleton<OverseerrSettingsProvider>();
+            services.AddSingleton<OverseerrUserMappingStore>();
+            services.AddHostedService<OverseerrUserSyncService>();
             services.AddSingleton<BotClientSettingsProvider>();
             services.AddSingleton<ChatClientsSettingsProvider>();
             services.AddSingleton<DownloadClientsSettingsProvider>();

@@ -22,6 +22,8 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
         private IHttpClientFactory _httpClientFactory;
         private readonly ILogger<OverseerrClient> _logger;
         private OverseerrSettingsProvider _overseerrSettingsProvider;
+        private readonly OverseerrUserMappingStore _userMappingStore;
+        private readonly SemaphoreSlim _externalUserSyncLock = new SemaphoreSlim(1, 1);
         private OverseerrSettings OverseerrSettings => _overseerrSettingsProvider.Provide();
         private string BaseURL => GetBaseURL(OverseerrSettings);
 
@@ -37,11 +39,58 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
         public Dictionary<string, int> IssueTypes { get => new Dictionary<string, int> { { "Video", 1 }, { "Audio", 2 }, { "Subtitle", 3 }, { "Other", 4 } }; }
 
-        public OverseerrClient(IHttpClientFactory httpClientFactory, ILogger<OverseerrClient> logger, OverseerrSettingsProvider overseerrSettingsProvider)
+        public OverseerrClient(IHttpClientFactory httpClientFactory, ILogger<OverseerrClient> logger, OverseerrSettingsProvider overseerrSettingsProvider, OverseerrUserMappingStore userMappingStore)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
             _overseerrSettingsProvider = overseerrSettingsProvider;
+            _userMappingStore = userMappingStore;
+
+            foreach (var mapping in _userMappingStore.Read())
+            {
+                _requesterIdToOverseerUserID[mapping.ExternalId] = mapping.UserId;
+                _requesterIdToOverseerDisplayName[mapping.ExternalId] = mapping.DisplayName;
+            }
+        }
+
+        public async Task SyncExternalUsersAsync(CancellationToken cancellationToken = default)
+        {
+            await _externalUserSyncLock.WaitAsync(cancellationToken);
+            try
+            {
+                var response = await HttpGetAsync($"{BaseURL}user/external");
+                var jsonResponse = await response.Content.ReadAsStringAsync();
+                await response.ThrowIfNotSuccessfulAsync("OverseerrGetExternalUsers failed", x => x.error);
+
+                var identities = JsonConvert.DeserializeObject<List<JSONExternalIdentityResult>>(jsonResponse) ?? new List<JSONExternalIdentityResult>();
+                var mappings = identities
+                    .Where(x => string.Equals(x.Provider, "discord", StringComparison.OrdinalIgnoreCase) &&
+                                !string.IsNullOrWhiteSpace(x.ExternalId) &&
+                                x.User != null)
+                    .Select(x => new OverseerrUserMapping
+                    {
+                        ExternalId = x.ExternalId,
+                        UserId = x.User.ID,
+                        DisplayName = x.DisplayName ?? x.User.DisplayName,
+                        Avatar = x.Avatar,
+                        UpdatedAt = DateTime.UtcNow
+                    })
+                    .ToArray();
+
+                _requesterIdToOverseerUserID.Clear();
+                _requesterIdToOverseerDisplayName.Clear();
+                foreach (var mapping in mappings)
+                {
+                    _requesterIdToOverseerUserID[mapping.ExternalId] = mapping.UserId;
+                    _requesterIdToOverseerDisplayName[mapping.ExternalId] = mapping.DisplayName;
+                }
+
+                _userMappingStore.Replace(mappings);
+            }
+            finally
+            {
+                _externalUserSyncLock.Release();
+            }
         }
 
         public static async Task TestConnectionAsync(HttpClient httpClient, ILogger<OverseerrClient> logger, OverseerrTestSettings settings)
@@ -892,47 +941,19 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
         {
             if (_requesterIdToOverseerUserID.TryGetValue(userId, out var overseerrUserID))
             {
-                var notificationSettings = await GetUserNotificationSettings(overseerrUserID);
-
-                if (notificationSettings.DiscordID != null && notificationSettings.DiscordID.Equals(userId, StringComparison.InvariantCultureIgnoreCase)
-                    || notificationSettings.DiscordIds != null && notificationSettings.DiscordIds.Contains(userId))
-                {
-                    return true;
-                }
-                else
-                {
-                    _requesterIdToOverseerUserID.Remove(userId, out _);
-                    _requesterIdToOverseerDisplayName.Remove(userId, out _);
-                }
+                return true;
             }
 
-            var response = await HttpGetAsync($"{BaseURL}user?take={int.MaxValue}&skip=0&sort=created");
-            var jsonResponse = await response.Content.ReadAsStringAsync();
-            await response.ThrowIfNotSuccessfulAsync("OverseerrFindAllUsers failed", x => x.error);
-
-            var users = JsonConvert.DeserializeObject<JSONAllUserQuery>(jsonResponse).Results;
-
-            foreach (var user in users)
+            try
             {
-                try
-                {
-                    var notificationSettings = await GetUserNotificationSettings(user.ID);
-
-                    if (notificationSettings.DiscordID != null && notificationSettings.DiscordID.Equals(userId, StringComparison.InvariantCultureIgnoreCase)
-                        || notificationSettings.DiscordIds != null && notificationSettings.DiscordIds.Contains(userId))
-                    {
-                        _requesterIdToOverseerUserID[userId] = user.ID;
-                        _requesterIdToOverseerDisplayName[userId] = user.DisplayName;
-                        return true;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, $"Could not get notification settings from Overseerr for user {user.ID}: " + ex.Message);
-                }
+                await SyncExternalUsersAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Unable to refresh Discord users from Overseerr before resolving requester {DiscordUserId}", userId);
             }
 
-            return false;
+            return _requesterIdToOverseerUserID.ContainsKey(userId);
         }
 
         private async Task<string> FindLinkedOverseerUserAsync(string userId, string username, string avatarUrl, string defaultApiUserID)
@@ -945,6 +966,14 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                 var externalUser = await EnsureOverseerExternalUserAsync(userId, username, avatarUrl);
                 _requesterIdToOverseerUserID[userId] = externalUser.ID;
                 _requesterIdToOverseerDisplayName[userId] = externalUser.DisplayName ?? username;
+                _userMappingStore.Upsert(new OverseerrUserMapping
+                {
+                    ExternalId = userId,
+                    UserId = externalUser.ID,
+                    DisplayName = externalUser.DisplayName ?? username,
+                    Avatar = avatarUrl,
+                    UpdatedAt = DateTime.UtcNow
+                });
                 return externalUser.ID.ToString();
             }
             catch (Exception ex)
@@ -1370,6 +1399,24 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
             [JsonProperty("displayName")]
             public string DisplayName { get; set; }
+        }
+
+        public class JSONExternalIdentityResult
+        {
+            [JsonProperty("provider")]
+            public string Provider { get; set; }
+
+            [JsonProperty("externalId")]
+            public string ExternalId { get; set; }
+
+            [JsonProperty("displayName")]
+            public string DisplayName { get; set; }
+
+            [JsonProperty("avatar")]
+            public string Avatar { get; set; }
+
+            [JsonProperty("user")]
+            public JSONUserResult User { get; set; }
         }
 
         public class JSONNetwork
