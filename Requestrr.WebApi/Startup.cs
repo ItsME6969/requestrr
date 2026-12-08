@@ -171,7 +171,7 @@ namespace Requestrr.WebApi
             {
                 if (context.Request.Path == "/")
                 {
-                    context.Response.Redirect("/admin/chatclients");
+                    context.Response.Redirect(context.Request.PathBase + "/admin/chatclients");
                     return;
                 }
 

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
+using System.Threading;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
@@ -63,8 +64,20 @@ namespace Requestrr.WebApi.RequestrrBot
         private int _waitTimeout = 0;
         private DateTime? _socketClosedAt = null;
         private DateTime? _heartbeatSentAt = null;
+        private DateTime? _connectionStartedAt = null;
+        private volatile bool _gatewayReady;
+        private volatile bool _recovering;
+        private int _commandRefreshRequested;
+        private DateTime _lastFallbackRefreshUtc = DateTime.MinValue;
         private const int UnrecoverableHeartbeatInterval = 4;
         private const int UnrecoverableDisconnectTimeoutMinutes = 10;
+
+        public object GetGatewayHealth()
+        {
+            var heartbeat = _heartbeatSentAt;
+            var healthy = _gatewayReady && heartbeat.HasValue && (DateTime.UtcNow - heartbeat.Value).TotalMinutes < UnrecoverableHeartbeatInterval;
+            return new { state = healthy ? "connected" : _recovering ? "recovering" : _client == null ? "disconnected" : "connecting", lastHeartbeatUtc = heartbeat, description = "Gateway heartbeat status; slash commands are not tested." };
+        }
 
         public ChatBot(IServiceProvider serviceProvider, ILogger<ChatBot> logger, DiscordSettingsProvider discordSettingsProvider)
         {
@@ -94,6 +107,7 @@ namespace Requestrr.WebApi.RequestrrBot
                     {
                         bool guildsChanged = false;
                         var newSettings = _discordSettingsProvider.Provide();
+                        bool refreshRequested = Interlocked.Exchange(ref _commandRefreshRequested, 0) == 1;
 
                         try
                         {
@@ -112,14 +126,20 @@ namespace Requestrr.WebApi.RequestrrBot
                         }
 
 
-                        if (!_currentSettings.Equals(newSettings) || Language.Current != _previousLanguage || guildsChanged || (_client == null && _waitTimeout <= 0 && !string.IsNullOrWhiteSpace(newSettings.BotToken)))
+                        if (refreshRequested || !_currentSettings.Equals(newSettings) || Language.Current != _previousLanguage || guildsChanged || (_client == null && _waitTimeout <= 0 && !string.IsNullOrWhiteSpace(newSettings.BotToken)))
                         {
                             var previousSettings = _currentSettings;
-                            _logger.LogWarning("Bot configuration changed: restarting bot");
+                            if (_client == null)
+                                _logger.LogInformation("Starting the Discord bot connection.");
+                            else if (refreshRequested)
+                                _logger.LogInformation("Repairing Discord slash command registration after a missing handler.");
+                            else if (guildsChanged)
+                                _logger.LogInformation("Discord server list changed; updating bot configuration and slash commands.");
+                            else
+                                _logger.LogInformation("Discord bot settings or language changed; updating configuration and slash commands.");
                             _currentSettings = newSettings;
                             _previousLanguage = Language.Current;
                             await RestartBot(previousSettings, newSettings, _currentGuilds);
-                            _logger.LogWarning("Bot has been restarted.");
 
                             SlashCommandBuilder.CleanUp();
 
@@ -130,21 +150,24 @@ namespace Requestrr.WebApi.RequestrrBot
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogError(ex, "Error while restarting the bot: " + ex.Message);
+                        _logger.LogError(ex, "Error while updating the Discord bot configuration");
                     }
 
-                    if (_client != null && _socketClosedAt.HasValue &&
-                        (DateTime.UtcNow - _socketClosedAt.Value).TotalMinutes >= UnrecoverableDisconnectTimeoutMinutes)
+                    if (_client != null && ((_socketClosedAt.HasValue &&
+                        (DateTime.UtcNow - _socketClosedAt.Value).TotalMinutes >= UnrecoverableDisconnectTimeoutMinutes) ||
+                        ((_heartbeatSentAt ?? _connectionStartedAt).HasValue && (DateTime.UtcNow - (_heartbeatSentAt ?? _connectionStartedAt).Value).TotalMinutes >= UnrecoverableHeartbeatInterval)))
                     {
-                        _logger.LogError($"Discord bot has been disconnected for over {UnrecoverableDisconnectTimeoutMinutes} minutes without reconnecting. Exiting process to allow container restart.");
-                        Environment.Exit(1);
-                    }
-
-                    if (_client != null && (DateTime.Now - _heartbeatSentAt.Value).TotalMinutes >=
-                        UnrecoverableHeartbeatInterval)
-                    {
-                        _logger.LogError("Discord bot heartbeat has been stopped. Restarting!");
-                        Environment.Exit(1);
+                        _logger.LogWarning("Discord gateway health check failed; recreating the bot connection.");
+                        _recovering = true;
+                        _gatewayReady = false;
+                        try { await DisposeClient(); }
+                        catch (Exception ex) { _logger.LogError(ex, "Error disposing the unhealthy Discord client"); }
+                        _client = null;
+                        _slashCommands = null;
+                        _heartbeatSentAt = null;
+                        _connectionStartedAt = null;
+                        _socketClosedAt = null;
+                        _waitTimeout = 1;
                     }
 
                     await Task.Delay(5000);
@@ -158,6 +181,7 @@ namespace Requestrr.WebApi.RequestrrBot
             {
                 await _client.DisconnectAsync();
                 _client.Ready -= Connected;
+                _client.InteractionCreated -= OnInteractionCreated;
                 _client.ComponentInteractionCreated -= DiscordComponentInteractionCreatedHandler;
                 _client.ModalSubmitted -= DiscordModalSubmittedHandler;
                 _client.SocketOpened -= OnSocketOpen;
@@ -212,6 +236,7 @@ namespace Requestrr.WebApi.RequestrrBot
                     _slashCommands.SlashCommandErrored += SlashCommandErrorHandler;
 
                     _client.Ready += Connected;
+                    _client.InteractionCreated += OnInteractionCreated;
                     _client.ComponentInteractionCreated += DiscordComponentInteractionCreatedHandler;
                     _client.ModalSubmitted += DiscordModalSubmittedHandler;
                     _client.SocketOpened += OnSocketOpen;
@@ -224,7 +249,8 @@ namespace Requestrr.WebApi.RequestrrBot
 
                     try
                     {
-                        _heartbeatSentAt = DateTime.Now;
+                        _heartbeatSentAt = null;
+                        _connectionStartedAt = DateTime.UtcNow;
                         _socketClosedAt = null;
                         await _client.ConnectAsync();
                         _currentGuilds = new HashSet<ulong>(_client.Guilds.Keys);
@@ -283,6 +309,7 @@ namespace Requestrr.WebApi.RequestrrBot
                             }
 
                             await _slashCommands.RefreshCommands();
+                            _logger.LogInformation("Discord slash command registration has been requested.");
                             await Task.Delay(TimeSpan.FromMinutes(1));
                         }
                         catch (Exception ex)
@@ -298,6 +325,10 @@ namespace Requestrr.WebApi.RequestrrBot
                             _waitTimeout = 12;
                         }
                     }
+                    else
+                    {
+                        _logger.LogInformation("Waiting for Discord servers before registering slash commands.");
+                    }
                 }
                 else
                 {
@@ -306,14 +337,25 @@ namespace Requestrr.WebApi.RequestrrBot
             }
         }
 
+        private Task OnInteractionCreated(DiscordClient client, InteractionCreateEventArgs args)
+        {
+            if (args.Interaction.Type == InteractionType.ApplicationCommand)
+                _logger.LogInformation("Discord application command interaction received (ID: {InteractionId})", args.Interaction.Id);
+            return Task.CompletedTask;
+        }
+
         private Task Heartbeat(DiscordClient client, HeartbeatEventArgs args)
         {
-            _heartbeatSentAt = DateTime.Now;
+            if (client != _client) return Task.CompletedTask;
+            _heartbeatSentAt = DateTime.UtcNow;
+            _gatewayReady = true;
+            _recovering = false;
             return Task.CompletedTask;
         }
 
         private Task OnSocketOpen(DiscordClient client, SocketEventArgs args)
         {
+            if (client != _client) return Task.CompletedTask;
             _socketClosedAt = null;
             _logger.LogDebug($"Discord socket reconnected ({DateTime.Now})");
             return Task.CompletedTask;
@@ -321,8 +363,11 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private Task OnSocketClosed(DiscordClient client, SocketCloseEventArgs args)
         {
+            if (client != _client) return Task.CompletedTask;
             _socketClosedAt = DateTime.UtcNow;
-            _logger.LogDebug($"Discord socket closed (code: {args.CloseCode}): {args.CloseMessage}");
+            _gatewayReady = false;
+            _recovering = true;
+            _logger.LogWarning("Discord socket closed (code: {Code}): {Message}", args.CloseCode, args.CloseMessage);
             return Task.CompletedTask;
         }
 
@@ -341,7 +386,8 @@ namespace Requestrr.WebApi.RequestrrBot
         private async Task Connected(DiscordClient client, ReadyEventArgs args)
         {
             _socketClosedAt = null;
-            _currentGuilds = new HashSet<ulong>(client.Guilds.Keys);
+            _gatewayReady = true;
+            _recovering = false;
             await ApplyBotConfigurationAsync(_currentSettings);
         }
 
@@ -711,8 +757,13 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private async Task SlashCommandErrorHandler(SlashCommandsExtension extension, SlashCommandErrorEventArgs args)
         {
+            _logger.LogError(args.Exception, "Discord slash command failed before completion");
             try
             {
+                if (args.Exception is InvalidOperationException && args.Exception.Message == "A slash command was executed, but no command was registered for it.")
+                {
+                    if (await TryHandleMissingRequestCommandAsync(args.Context)) return;
+                }
                 if (args.Exception is SlashExecutionChecksFailedException slex)
                 {
                     foreach (var check in slex.FailedChecks)
@@ -728,6 +779,94 @@ namespace Requestrr.WebApi.RequestrrBot
             {
                 _logger.LogError(ex, "Error while handling interaction error: " + ex.Message);
             }
+        }
+
+        private async Task<bool> TryHandleMissingRequestCommandAsync(InteractionContext ctx)
+        {
+            var data = ctx.Interaction.Data;
+            if (!string.Equals(data.Name, Language.Current.DiscordCommandRequestGroupName, StringComparison.OrdinalIgnoreCase)) return false;
+            var subcommand = data.Options?.SingleOrDefault();
+            if (subcommand == null || subcommand.Type != ApplicationCommandOptionType.SubCommand) return false;
+
+            var settings = _discordSettingsProvider.Provide();
+            var option = subcommand.Options?.SingleOrDefault();
+            if (option == null) return false;
+            var candidates = new List<(string Kind, int Id, bool ById)>();
+            void Add(string name, string optionName, string kind, int id, bool byId = false)
+            {
+                if (string.Equals(subcommand.Name, name, StringComparison.OrdinalIgnoreCase) && string.Equals(option.Name, optionName, StringComparison.OrdinalIgnoreCase))
+                    candidates.Add((kind, id, byId));
+            }
+            var lang = Language.Current;
+            var overseerr = settings.MovieDownloadClient == DownloadClient.Overseerr || settings.TvShowDownloadClient == DownloadClient.Overseerr
+                ? _serviceProvider.Get<OverseerrSettingsProvider>().Provide() : null;
+            if (settings.MovieDownloadClient != DownloadClient.Disabled)
+            {
+                var categories = settings.MovieDownloadClient == DownloadClient.Radarr
+                    ? _serviceProvider.Get<RadarrSettingsProvider>().Provide().Categories.Select(x => (x.Name, x.Id)).ToArray()
+                    : settings.MovieDownloadClient == DownloadClient.Overseerr ? overseerr.Movies.Categories.Select(x => (x.Name, x.Id)).ToArray() : Array.Empty<(string Name, int Id)>();
+                foreach (var category in categories) Add(category.Name, lang.DiscordCommandMovieRequestTitleOptionName, "movie", category.Id);
+                if (categories.Length == 0 && settings.MovieDownloadClient != DownloadClient.Radarr)
+                {
+                    Add(lang.DiscordCommandMovieRequestTitleName, lang.DiscordCommandMovieRequestTitleOptionName, "movie", 99999);
+                    Add(lang.DiscordCommandMovieRequestTmbdName, lang.DiscordCommandMovieRequestTmbdOptionName, "movie", 99999, true);
+                }
+            }
+            if (settings.TvShowDownloadClient != DownloadClient.Disabled)
+            {
+                var categories = settings.TvShowDownloadClient == DownloadClient.Sonarr
+                    ? _serviceProvider.Get<SonarrSettingsProvider>().Provide().Categories.Select(x => (x.Name, x.Id)).ToArray()
+                    : settings.TvShowDownloadClient == DownloadClient.Overseerr ? overseerr.TvShows.Categories.Select(x => (x.Name, x.Id)).ToArray() : Array.Empty<(string Name, int Id)>();
+                foreach (var category in categories) Add(category.Name, lang.DiscordCommandTvRequestTitleOptionName, "tv", category.Id);
+                if (categories.Length == 0 && settings.TvShowDownloadClient != DownloadClient.Sonarr)
+                {
+                    Add(lang.DiscordCommandTvRequestTitleName, lang.DiscordCommandTvRequestTitleOptionName, "tv", 99999);
+                    Add(lang.DiscordCommandTvRequestTvdbName, lang.DiscordCommandTvRequestTvdbOptionName, "tv", 99999, true);
+                }
+            }
+            if (settings.MusicDownloadClient == DownloadClient.Lidarr)
+                foreach (var category in _serviceProvider.Get<LidarrSettingsProvider>().Provider().Categories)
+                    Add(category.Name, lang.DiscordCommandMusicRequestArtistOptionName, "music", category.Id);
+            if (candidates.Count != 1) return false;
+            var candidate = candidates[0];
+            int categoryId = candidate.Id;
+            bool byId = candidate.ById;
+            var text = option.Value?.ToString();
+            if (string.IsNullOrWhiteSpace(text) || (byId && (!int.TryParse(text, out var parsedId) || parsedId <= 0))) return false;
+
+            if (!await new RequireChannelsAttribute(settings.MonitoredChannels.Select(ulong.Parse).ToArray()).ExecuteChecksAsync(ctx))
+            {
+                await ctx.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(true).WithContent(Language.Current.DiscordCommandNotAvailableInChannel));
+                return true;
+            }
+            var roles = candidate.Kind == "movie" ? settings.MovieRoles : candidate.Kind == "tv" ? settings.TvShowRoles : settings.MusicRoles;
+            if (!await new RequireRolesAttribute(roles.Select(ulong.Parse).ToArray()).ExecuteChecksAsync(ctx))
+            {
+                await ctx.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(true).WithContent(Language.Current.DiscordCommandMissingRoles));
+                return true;
+            }
+
+            await ctx.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(settings.AutomaticallyPurgeCommandMessages).WithContent(Language.Current.DiscordCommandSending));
+            _logger.LogWarning("Using {Kind} command fallback for category {CategoryId}; requesting command registration repair", candidate.Kind, categoryId);
+            if (DateTime.UtcNow - _lastFallbackRefreshUtc > TimeSpan.FromMinutes(1))
+            {
+                _lastFallbackRefreshUtc = DateTime.UtcNow;
+                Interlocked.Exchange(ref _commandRefreshRequested, 1);
+            }
+            if (candidate.Kind == "movie")
+            {
+                var workflow = _movieWorkflowFactory.CreateRequestingWorkflow(ctx.Interaction, categoryId);
+                if (byId) await workflow.SearchMovieAsync(int.Parse(text));
+                else await workflow.SearchMovieAsync(text.Trim());
+            }
+            else if (candidate.Kind == "tv")
+            {
+                var workflow = _tvShowWorkflowFactory.CreateRequestingWorkflow(ctx.Interaction, categoryId);
+                if (byId) await workflow.SearchTvShowAsync(int.Parse(text));
+                else await workflow.SearchTvShowAsync(text.Trim());
+            }
+            else await _musicWorkflowFactory.CreateRequestingWorkflow(ctx.Interaction, categoryId).SearchMusicForArtistAsync(text.Trim());
+            return true;
         }
 
         private async Task HandleMovieRequestAsync(ComponentInteractionCreateEventArgs e)

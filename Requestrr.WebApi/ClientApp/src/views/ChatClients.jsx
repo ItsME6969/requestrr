@@ -17,13 +17,14 @@
 */
 import { useEffect, useState } from "react";
 import { Oval } from 'react-loader-spinner'
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Alert } from "reactstrap";
 import { testSettings } from "../store/actions/ChatClientsActions"
 import { getSettings } from "../store/actions/ChatClientsActions"
 import { save } from "../store/actions/ChatClientsActions"
 import MultiDropdown from "../components/Inputs/MultiDropdown"
 import Dropdown from "../components/Inputs/Dropdown"
+import "./ChatClients.css";
 
 // reactstrap components
 import {
@@ -74,8 +75,24 @@ function ChatClients(props) {
   const [automaticallyPurgeCommandMessages, setAutomaticallyPurgeCommandMessages] = useState(true);
   const [language, setLanguage] = useState("english");
   const [availableLanguages, setAvailableLanguages] = useState([]);
+  const [gatewayHealth, setGatewayHealth] = useState(null);
+  const token = useSelector(state => state.user.token);
 
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => fetch("../api/chatclients/discord/health", {
+      headers: { Authorization: `Bearer ${token}` }, cache: "no-store"
+    }).then(response => {
+      if (!response.ok) throw new Error("Health unavailable");
+      return response.json();
+    }).then(data => { if (active) setGatewayHealth(data); })
+      .catch(() => { if (active) setGatewayHealth(null); });
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => { active = false; clearInterval(timer); };
+  }, [token]);
 
 
   useEffect(() => {
@@ -333,7 +350,16 @@ function ChatClients(props) {
                           >
                             Chat Client
                           </label>
-                          <Input id="input-client" value="Discord" disabled="disabled" className="form-control" type="text" />
+                          <div className="chat-client-row">
+                            <Input id="input-client" value="Discord" disabled className="form-control" type="text" />
+                            <span className="discord-status" role="status"
+                              tabIndex={0}
+                              title="Discord gateway connection status; this does not test slash commands."
+                              aria-label={`Discord gateway: ${gatewayHealth ? gatewayHealth.state : "status unavailable"}. This does not test slash commands.`}>
+                              <span aria-hidden="true" className={`discord-status-dot ${gatewayHealth?.state === "connected" ? "is-connected" : gatewayHealth?.state === "disconnected" ? "is-disconnected" : "is-pending"}`} />
+                              <span>{gatewayHealth?.state === "connected" ? "Connected" : gatewayHealth?.state === "disconnected" ? "Unreachable" : gatewayHealth?.state === "recovering" ? "Reconnecting" : gatewayHealth ? "Connecting" : "Status unavailable"}</span>
+                            </span>
+                          </div>
                         </FormGroup>
                       </Col>
                     </Row>

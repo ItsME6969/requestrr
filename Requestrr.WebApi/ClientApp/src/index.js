@@ -99,7 +99,7 @@ fetch("../api/settings", {
           <Routes>
             <Route path="/admin/*" element={<AdminLayout />} />
             <Route path="/auth/*" element={<AuthLayout />} />
-            <Route path="*" element={() => <Navigate to="/auth/login" />} />
+            <Route path="*" element={<Navigate to="/auth/login" replace />} />
           </Routes>
         </BrowserRouter>
       </Provider>

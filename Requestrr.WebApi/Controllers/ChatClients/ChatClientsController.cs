@@ -17,14 +17,20 @@ namespace Requestrr.WebApi.Controllers.ChatClients
     {
         private readonly ChatClientsSettings _chatClientsSettings;
         private readonly BotClientSettings _botClientsSettings;
+        private readonly Requestrr.WebApi.RequestrrBot.ChatBot _bot;
 
         public ChatClientsController(
             ChatClientsSettingsProvider chatClientsSettingsProvider,
-            BotClientSettingsProvider botClientSettingsProvider)
+            BotClientSettingsProvider botClientSettingsProvider,
+            Requestrr.WebApi.RequestrrBot.ChatBot bot)
         {
             _chatClientsSettings = chatClientsSettingsProvider.Provide();
             _botClientsSettings = botClientSettingsProvider.Provide();
+            _bot = bot;
         }
+
+        [HttpGet("discord/health")]
+        public IActionResult GetDiscordHealth() => Ok(_bot.GetGatewayHealth());
 
         [HttpGet()]
         public async Task<IActionResult> GetAsync()

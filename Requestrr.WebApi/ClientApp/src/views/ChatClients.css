@@ -1,0 +1,36 @@
+.chat-client-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.chat-client-row .form-control { min-width: 0; }
+
+.discord-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: .875rem;
+}
+
+.discord-status-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #fb6340;
+  animation: discord-status-pulse 2s ease-in-out infinite;
+}
+
+.discord-status-dot.is-connected { background: #2dce89; }
+.discord-status-dot.is-disconnected { background: #f5365c; }
+.discord-status:focus-visible { outline: 2px solid #525f7f; outline-offset: 3px; }
+
+@keyframes discord-status-pulse {
+  50% { opacity: .45; transform: scale(.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discord-status-dot { animation: none; }
+}
