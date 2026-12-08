@@ -10,8 +10,8 @@ namespace Requestrr.WebApi
 {
     public class DisabledAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
-        public DisabledAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, ISystemClock clock)
-            : base(options, logger, encoder, clock)
+        public DisabledAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+            : base(options, logger, encoder)
         {
         }
 

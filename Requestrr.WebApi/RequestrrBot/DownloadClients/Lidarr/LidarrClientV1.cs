@@ -379,7 +379,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr
             {
                 category = _lidarrSettings.Categories.SingleOrDefault(x => x.Id == request.CategoryId);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 _logger.LogError($"An error occured while requesting music \"{music.ArtistName}\" from Lidarr, could not find category with id {request.CategoryId}");
                 throw new Exception($"An error occurred while requesting music \"{music.ArtistName}\" from Lidarr, could not find category with id {request.CategoryId}");
@@ -431,7 +431,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr
             {
                 category = _lidarrSettings.Categories.Single(x => x.Id == request.CategoryId);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 _logger.LogError($"An error occurred while requesting music \"{music.ArtistName}\" from Lidarr, cound not find category with id {request.CategoryId}");
                 throw new Exception($"An error occurred while requesting music \"{music.ArtistName}\" from Lidarr, could not find category with id {request.CategoryId}");

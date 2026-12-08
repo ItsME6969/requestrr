@@ -1309,28 +1309,28 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
         public class JSONSonarrClientDetails
         {
             [JsonProperty("profiles")]
-            public JSONProfile[]? Profiles { get; set; }
+            public JSONProfile[] Profiles { get; set; }
 
             [JsonProperty("rootFolders")]
-            public JSONRootFolder[]? RootFolders { get; set; }
+            public JSONRootFolder[] RootFolders { get; set; }
 
             [JsonProperty("tags")]
-            public JSONTags[]? Tags { get; set; }
+            public JSONTags[] Tags { get; set; }
 
             [JsonProperty("languageProfiles")]
-            public JSONLanguageProfile[]? LanguageProfiles { get; set; }
+            public JSONLanguageProfile[] LanguageProfiles { get; set; }
         }
 
         public class JSONRadarrClientDetails
         {
             [JsonProperty("profiles")]
-            public JSONProfile[]? Profiles { get; set; }
+            public JSONProfile[] Profiles { get; set; }
 
             [JsonProperty("rootFolders")]
-            public JSONRootFolder[]? RootFolders { get; set; }
+            public JSONRootFolder[] RootFolders { get; set; }
 
             [JsonProperty("tags")]
-            public JSONTags[]? Tags { get; set; }
+            public JSONTags[] Tags { get; set; }
         }
 
         public class JSONProfile

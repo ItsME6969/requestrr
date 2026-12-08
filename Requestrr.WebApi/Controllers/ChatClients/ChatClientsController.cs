@@ -63,7 +63,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                     AutoReconnect = false
                 });
 
-                var tcs = new TaskCompletionSource<string>();
+                var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 
                 async Task ClientErrored(DiscordClient client, ClientErrorEventArgs args)
                 {
@@ -92,11 +92,12 @@ namespace Requestrr.WebApi.Controllers.ChatClients
 
                 await discord.ConnectAsync();
 
-                Task.Run(async () =>
+                var timeoutTask = Task.Delay(TimeSpan.FromSeconds(15));
+                var completedTask = await Task.WhenAny(tcs.Task, timeoutTask);
+                if (completedTask == timeoutTask)
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(15));
-                    tcs.TrySetException(new Exception());
-                });
+                    throw new TimeoutException("Timed out while testing the Discord bot token.");
+                }
 
                 var message = await tcs.Task;
 

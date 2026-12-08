@@ -62,7 +62,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Music
 
                         userNotified.Add(userId);
                     }
-                    catch (UnauthorizedException ex)
+                    catch (UnauthorizedException)
                     {
                         userNotified.Add(userId);
                         _logger.LogWarning($"Removing music artist notification [{musicArtist.ArtistName}] for user [{userId}] as we are missing permissions to do so [Unauthorized].");

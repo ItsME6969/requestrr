@@ -63,7 +63,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
 
                         userNotified.Add(userId);
                     }
-                    catch (DSharpPlus.Exceptions.UnauthorizedException ex)
+                    catch (DSharpPlus.Exceptions.UnauthorizedException)
                     {
                         userNotified.Add(userId);
                         _logger.LogWarning($"Removing movie notification [{movie.Title}] for user [{userId}] as we are missing permissions to do so [Unauthorized].");

@@ -131,7 +131,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
 
         public async Task<SearchedTvShow> SearchTvShowAsync(TvShowRequest request, int tvDbId)
         {
-            RefreshSonarrCache();
+            await RefreshSonarrCache();
 
             try
             {
@@ -157,7 +157,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
 
         public async Task<IReadOnlyList<SearchedTvShow>> SearchTvShowAsync(TvShowRequest request, string tvShowName)
         {
-            RefreshSonarrCache();
+            await RefreshSonarrCache();
 
             try
             {
@@ -186,7 +186,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
 
         public async Task<TvShow> GetTvShowDetailsAsync(TvShowRequest request, int theTvDbId)
         {
-            RefreshSonarrCache();
+            await RefreshSonarrCache();
 
             try
             {
@@ -219,7 +219,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
 
             try
             {
-                RefreshSonarrCache();
+                await RefreshSonarrCache();
 
                 var jsonTvShows = await GetSonarrSeriesAsync();
                 var sonarrSeriesToSonarrId = new Dictionary<int, JSONTvShow>();
@@ -259,7 +259,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
 
         public async Task<TvShowRequestResult> RequestTvShowAsync(TvShowRequest request, TvShow tvShow, TvSeason season)
         {
-            RefreshSonarrCache();
+            await RefreshSonarrCache();
             try
             {
                 var requestedSeasons = season is AllTvSeasons
@@ -540,7 +540,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
             return episodes.GroupBy(x => x.seasonNumber).ToDictionary(x => x.Key, x => x.ToArray());
         }
 
-        private async void RefreshSonarrCache()
+        private async Task RefreshSonarrCache()
         {
             try
             {

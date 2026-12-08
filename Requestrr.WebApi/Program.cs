@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime;
-using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -161,7 +160,7 @@ namespace Requestrr.WebApi
             Port = (int)SettingsFile.Read().Port;
             BaseUrl = SettingsFile.Read().BaseUrl;
 
-            CreateWebHostBuilder(args).Build().Run();
+            CreateHostBuilder(args).Build().Run();
         }
 
         private static void UpdateSettingsFile()
@@ -214,17 +213,20 @@ namespace Requestrr.WebApi
             Language.Current = JsonConvert.DeserializeObject<Language>(File.ReadAllText(path));
         }
 
-        public static IWebHostBuilder CreateWebHostBuilder(string[] args) =>
-            WebHost.CreateDefaultBuilder(args)
-                .UseStartup<Startup>()
+        public static IHostBuilder CreateHostBuilder(string[] args) =>
+            Host.CreateDefaultBuilder(args)
+                .ConfigureWebHostDefaults(webBuilder =>
+                {
+                    webBuilder.UseStartup<Startup>()
 #if !DEBUG
-                //Used to link local files relitive to the executable, not the executed directory of the user.
-                .UseContentRoot(Path.GetDirectoryName(Assembly.GetEntryAssembly().Location))
+                    // Used to link local files relative to the executable, not the executed directory of the user.
+                    .UseContentRoot(Path.GetDirectoryName(Assembly.GetEntryAssembly().Location))
 #endif
-                .UseUrls($"http://*:{Port}")
-                .ConfigureAppConfiguration((hostingContext, config) =>
-            {
-                config.AddJsonFile(SettingsFile.FilePath, optional: false, reloadOnChange: true);
-            });
+                    .UseUrls($"http://*:{Port}")
+                    .ConfigureAppConfiguration((hostingContext, config) =>
+                    {
+                        config.AddJsonFile(SettingsFile.FilePath, optional: false, reloadOnChange: true);
+                    });
+                });
     }
 }
