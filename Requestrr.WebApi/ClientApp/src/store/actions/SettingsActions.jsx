@@ -47,7 +47,8 @@ export function saveSettings(saveModel) {
                     dispatch(setSettings({
                         port: saveModel.port,
                         baseUrl: saveModel.baseUrl,
-                        disableAuthentication: saveModel.disableAuthentication
+                        disableAuthentication: saveModel.disableAuthentication,
+                        theme: state.settings.theme || 'light'
                     }));
                     return { ok: true };
                 }
@@ -56,3 +57,28 @@ export function saveSettings(saveModel) {
             });
     }
 };
+
+export function saveTheme(theme) {
+    return (dispatch, getState) => {
+        const state = getState();
+
+        return fetch("../api/settings/theme", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Authorization': `Bearer ${state.user.token}`
+            },
+            body: JSON.stringify({ Theme: theme })
+        })
+            .then(data => data.json())
+            .then(data => {
+                if (data.ok) {
+                    dispatch(setSettings({ ...state.settings, theme }));
+                    return { ok: true };
+                }
+
+                return { ok: false, error: data };
+            });
+    };
+}

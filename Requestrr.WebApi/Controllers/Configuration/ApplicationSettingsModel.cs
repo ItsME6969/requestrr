@@ -11,5 +11,7 @@ namespace Requestrr.WebApi.Controllers.Configuration
 
         [Required]
         public bool DisableAuthentication { get; set; }
+
+        public string Theme { get; set; }
     }
 }

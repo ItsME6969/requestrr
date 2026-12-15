@@ -1,8 +1,9 @@
-// Requestrr dark theme
+// Requestrr Neon Aurora theme
 // A deep navy foundation keeps the dashboard calm while the existing service
 // colors (purple, cyan, green, orange and pink) provide visual wayfinding.
 
-:root {
+html[data-theme="dark"] {
+& {
   color-scheme: dark;
   --req-bg: #090d1a;
   --req-surface: #11182b;
@@ -68,15 +69,32 @@ a:hover { color: #a4eaff; }
 }
 
 .navbar-vertical .navbar-brand-img { content: url("../../img/brand/requestrr_white.svg"); }
-.navbar-vertical .navbar-nav .nav-link { color: #9ba9c8; }
+.navbar-vertical .navbar-nav .nav-link { color: #c9d5f0 !important; }
 .navbar-vertical .navbar-nav .nav-link:hover,
-.navbar-vertical .navbar-nav .nav-link:hover { color: #fff; background: linear-gradient(90deg, rgba(55, 211, 255, .12), rgba(155, 123, 255, .08)); }
-.navbar-vertical .navbar-nav .nav-link.active { color: #fff; background: linear-gradient(90deg, rgba(155, 123, 255, .28), rgba(255, 87, 186, .1)); box-shadow: inset 3px 0 0 #b47cff; }
+.navbar-vertical .navbar-nav .nav-link:hover { color: #fff !important; background: linear-gradient(90deg, rgba(55, 211, 255, .12), rgba(155, 123, 255, .08)); }
+.navbar-vertical .navbar-nav .nav-link.active { color: #fff !important; background: linear-gradient(90deg, rgba(155, 123, 255, .28), rgba(255, 87, 186, .1)); box-shadow: inset 3px 0 0 #b47cff; }
 .navbar-vertical .navbar-nav .nav-link.active::before { background: linear-gradient(180deg, #55d6ff, #b47cff); }
 .navbar-vertical .navbar-heading { color: #697898 !important; }
 .navbar-vertical hr { border-color: var(--req-border); }
-.navbar-vertical .navbar-toggler { background: var(--req-surface-raised); }
+.navbar-vertical .navbar-toggler {
+  background: linear-gradient(135deg, #233d67, #49327f) !important;
+  border: 1px solid rgba(85, 214, 255, .65);
+  box-shadow: 0 0 14px rgba(85, 214, 255, .2);
+}
+.navbar-vertical > .container-fluid > .navbar-toggler .navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath stroke='%23ffffff' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
+}
 .navbar-vertical .collapse-brand { background: var(--req-surface); }
+.navbar-vertical .navbar-collapse,
+.navbar-vertical .navbar-collapse-header {
+  background: #10172b !important;
+  color: var(--req-text);
+  border-color: var(--req-border);
+}
+.navbar-vertical .navbar-collapse-header .collapse-brand img { content: url("../../img/brand/requestrr_white.svg") !important; }
+.navbar-vertical .navbar-collapse-header .collapse-close span { background: #dfe7ff; }
+.navbar-vertical .navbar-collapse .navbar-nav { background: transparent; }
+.navbar-vertical .navbar-collapse .fa-github { color: #dfe7ff !important; }
 
 .card,
 .card.bg-secondary,
@@ -279,3 +297,29 @@ input:autofill {
 .records-mobile .record-card,
 .record-card,
 .log-card { background: var(--req-surface); border-color: var(--req-border); }
+
+.theme-toggle {
+  color: #fff;
+  background: linear-gradient(135deg, #3d328e, #713d9c 58%, #9b3f8f) !important;
+  border-color: #74dfff !important;
+  box-shadow: 0 0 0 1px rgba(155, 123, 255, .55), 0 0 18px rgba(85, 214, 255, .3), 0 8px 24px rgba(74, 50, 168, .35);
+  font-weight: 700;
+}
+.theme-toggle:hover { color: #fff; background: linear-gradient(135deg, #5548b5, #9c51bd 58%, #d04f9f) !important; }
+}
+
+// Root scrollbars need an explicit root pseudo-selector; a descendant
+// selector does not match the browser viewport scrollbar in Chromium.
+html[data-theme="dark"] {
+  scrollbar-color: #725be8 #0a1020;
+  scrollbar-width: thin;
+}
+html[data-theme="dark"]::-webkit-scrollbar { width: 10px; height: 10px; }
+html[data-theme="dark"]::-webkit-scrollbar-track { background: #0a1020; }
+html[data-theme="dark"]::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #55d6ff, #725be8 55%, #d04fff);
+  border: 2px solid #0a1020;
+  border-radius: 999px;
+}
+html[data-theme="dark"]::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #8be7ff, #9b7bff 55%, #f275c3); }
+html[data-theme="dark"]::-webkit-scrollbar-corner { background: #0a1020; }

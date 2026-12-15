@@ -52,8 +52,6 @@ function Sidebar(props) {
       });
   }, []);
 
-
-
   const routes = props.routes;
   const logo = props.logo;
   let navbarBrandProps;
@@ -116,7 +114,7 @@ function Sidebar(props) {
 
   return (
     <Navbar
-      className={isLoading ? " navbar-vertical fixed-left navbar-dark fade" : "navbar-vertical fixed-left navbar-dark fade show"}
+      className={isLoading ? " navbar-vertical fixed-left navbar-light bg-white fade" : "navbar-vertical fixed-left navbar-light bg-white fade show"}
       expand="md"
       id="sidenav-main"
     >

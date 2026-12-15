@@ -129,5 +129,6 @@
   "Port": 4545,
   "BaseUrl": "",
   "DisableAuthentication": false,
+  "Theme": "light",
   "Version": "2.1.3"
 }

@@ -24,9 +24,10 @@ import { Container } from "reactstrap";
 import AdminFooter from "../components/Footers/AdminFooter.jsx";
 import Sidebar from "../components/Sidebar/Sidebar.jsx";
 import { validateLogin } from "../store/actions/UserActions"
+import ThemeToggle from "../components/ThemeToggle/ThemeToggle.jsx";
 
 import routes from "../routes.js";
-import requestrrLogo from "../assets/img/brand/requestrr_white.svg";
+import requestrrLogo from "../assets/img/brand/requestrr_black.svg";
 
 
 function Admin(props) {
@@ -82,6 +83,7 @@ function Admin(props) {
           }}
         />
         <div className="main-content" ref={mainContent}>
+          <ThemeToggle />
           <Routes>
             {
               !isLoading

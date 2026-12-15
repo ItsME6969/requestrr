@@ -75,6 +75,89 @@
 // consistently to vendor and Argon components alike.
 @import "custom/dark-theme";
 
+.theme-toggle {
+    position: absolute !important;
+    top: 1.25rem;
+    right: calc(1.5rem + 10px);
+    z-index: 1100;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .55rem .85rem;
+    color: #525f7f;
+    background: rgba(255, 255, 255, .9);
+    border: 1px solid rgba(82, 95, 127, .2);
+    border-radius: .5rem;
+    box-shadow: 0 8px 20px rgba(50, 50, 93, .12);
+    font-size: .75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+.theme-toggle:hover { color: #5e72e4; transform: translateY(-1px); }
+.theme-toggle:disabled { opacity: .7; cursor: wait; }
+
+@media (max-width: 767.98px) {
+    .theme-toggle {
+        top: 1rem;
+        right: 1rem;
+        padding: .45rem .65rem;
+        font-size: .7rem;
+        z-index: 1040;
+    }
+}
+
+// A brief aurora sweep makes the theme change feel intentional instead of
+// flashing between two unrelated palettes.
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning .main-content,
+html.theme-transitioning .navbar-vertical,
+html.theme-transitioning .card,
+html.theme-transitioning .card-header,
+html.theme-transitioning .card-body,
+html.theme-transitioning .form-control,
+html.theme-transitioning .react-dropdown-select,
+html.theme-transitioning .btn {
+    transition: background-color .65s ease, background-image .65s ease, border-color .65s ease,
+        color .45s ease, box-shadow .65s ease !important;
+}
+
+html.theme-transitioning::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 12% 88%, rgba(66, 224, 255, .36), transparent 25%),
+        radial-gradient(circle at 82% 20%, rgba(215, 78, 255, .42), transparent 30%),
+        linear-gradient(115deg, transparent 18%, rgba(255, 91, 184, .18) 46%, transparent 73%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    animation: req-aurora-sweep .76s ease-in-out;
+}
+
+@keyframes req-aurora-sweep {
+    0% { opacity: 0; transform: translateX(-12%) scale(1.08); }
+    38% { opacity: .95; }
+    100% { opacity: 0; transform: translateX(12%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.theme-transitioning::before { animation: none; opacity: 0; }
+    html.theme-transitioning,
+    html.theme-transitioning body,
+    html.theme-transitioning .main-content,
+    html.theme-transitioning .navbar-vertical,
+    html.theme-transitioning .card,
+    html.theme-transitioning .card-header,
+    html.theme-transitioning .card-body,
+    html.theme-transitioning .form-control,
+    html.theme-transitioning .react-dropdown-select,
+    html.theme-transitioning .btn { transition: none !important; }
+}
+
 
 .dropdown {
     & .react-dropdown-select-content.react-dropdown-select-type-single {

@@ -23,7 +23,8 @@ namespace Requestrr.WebApi.Controllers.Configuration
             {
                 Port = _applicationSettings.Port,
                 BaseUrl = _applicationSettings.BaseUrl,
-                DisableAuthentication = _applicationSettings.DisableAuthentication
+                DisableAuthentication = _applicationSettings.DisableAuthentication,
+                Theme = _applicationSettings.Theme
             });
         }
 
@@ -45,6 +46,21 @@ namespace Requestrr.WebApi.Controllers.Configuration
             ApplicationSettingsRepository.Update(_applicationSettings);
 
             return Ok(new { ok = true });
+        }
+
+        [HttpPost("theme")]
+        [Authorize]
+        public IActionResult SaveTheme([FromBody] ThemeModel model)
+        {
+            if (model == null || (model.Theme != "light" && model.Theme != "dark"))
+            {
+                return BadRequest(new { Error = "Theme must be light or dark." });
+            }
+
+            _applicationSettings.Theme = model.Theme;
+            ApplicationSettingsRepository.Update(_applicationSettings);
+
+            return Ok(new { ok = true, theme = _applicationSettings.Theme });
         }
     }
 }

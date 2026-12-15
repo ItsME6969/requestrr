@@ -93,6 +93,7 @@ fetch("../api/settings", {
 })
   .then(data => data.json())
   .then(data => {
+    document.documentElement.dataset.theme = data.theme === "dark" ? "dark" : "light";
     root.render(
       <Provider store={store}>
         <BrowserRouter basename={data.baseUrl}>
