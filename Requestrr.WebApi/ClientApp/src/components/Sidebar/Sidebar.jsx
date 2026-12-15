@@ -116,7 +116,7 @@ function Sidebar(props) {
 
   return (
     <Navbar
-      className={isLoading ? " navbar-vertical fixed-left navbar-light bg-white fade" : "navbar-vertical fixed-left navbar-light bg-white fade show"}
+      className={isLoading ? " navbar-vertical fixed-left navbar-dark fade" : "navbar-vertical fixed-left navbar-dark fade show"}
       expand="md"
       id="sidenav-main"
     >

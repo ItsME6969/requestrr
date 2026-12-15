@@ -26,7 +26,7 @@ import Sidebar from "../components/Sidebar/Sidebar.jsx";
 import { validateLogin } from "../store/actions/UserActions"
 
 import routes from "../routes.js";
-import requestrrLogo from "../assets/img/brand/requestrr_black.svg";
+import requestrrLogo from "../assets/img/brand/requestrr_white.svg";
 
 
 function Admin(props) {

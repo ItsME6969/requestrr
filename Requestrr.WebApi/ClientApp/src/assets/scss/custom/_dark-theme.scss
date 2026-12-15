@@ -1,0 +1,281 @@
+// Requestrr dark theme
+// A deep navy foundation keeps the dashboard calm while the existing service
+// colors (purple, cyan, green, orange and pink) provide visual wayfinding.
+
+:root {
+  color-scheme: dark;
+  --req-bg: #090d1a;
+  --req-surface: #11182b;
+  --req-surface-raised: #18223a;
+  --req-border: rgba(151, 166, 210, .16);
+  --req-text: #e8edff;
+  --req-muted: #9aa8c7;
+  --req-purple: #9b7bff;
+  --req-cyan: #55d6ff;
+}
+
+html,
+body {
+  background: var(--req-bg);
+  color: var(--req-text);
+  scrollbar-color: #725be8 #0a1020;
+  scrollbar-width: thin;
+}
+
+// Keep the browser scrollbar and its track inside the same dark palette.
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #0a1020; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #55d6ff, #725be8 55%, #d04fff);
+  border: 2px solid #0a1020;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #8be7ff, #9b7bff 55%, #f275c3); }
+::-webkit-scrollbar-corner { background: #0a1020; }
+
+body {
+  background-image:
+    radial-gradient(circle at 83% 5%, rgba(214, 74, 255, .2), transparent 28rem),
+    radial-gradient(circle at 42% 0%, rgba(32, 191, 255, .12), transparent 24rem),
+    radial-gradient(circle at 18% 72%, rgba(255, 86, 145, .06), transparent 30rem);
+}
+
+a { color: var(--req-cyan); }
+a:hover { color: #a4eaff; }
+
+.main-content {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--req-bg);
+}
+.main-content > .container-fluid:last-child { margin-top: auto; }
+
+.header {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(255, 87, 186, .28), transparent 20rem),
+    radial-gradient(circle at 45% 70%, rgba(54, 211, 255, .2), transparent 24rem),
+    linear-gradient(120deg, #102942 0%, #29205b 48%, #421d52 100%);
+}
+
+.header .mask { opacity: 0 !important; }
+
+.navbar-vertical,
+.navbar-vertical.navbar-light {
+  background: linear-gradient(180deg, #0e172d 0%, #11142b 55%, #1b102b 100%) !important;
+  border-right: 1px solid var(--req-border);
+  box-shadow: 18px 0 50px rgba(0, 0, 0, .18);
+}
+
+.navbar-vertical .navbar-brand-img { content: url("../../img/brand/requestrr_white.svg"); }
+.navbar-vertical .navbar-nav .nav-link { color: #9ba9c8; }
+.navbar-vertical .navbar-nav .nav-link:hover,
+.navbar-vertical .navbar-nav .nav-link:hover { color: #fff; background: linear-gradient(90deg, rgba(55, 211, 255, .12), rgba(155, 123, 255, .08)); }
+.navbar-vertical .navbar-nav .nav-link.active { color: #fff; background: linear-gradient(90deg, rgba(155, 123, 255, .28), rgba(255, 87, 186, .1)); box-shadow: inset 3px 0 0 #b47cff; }
+.navbar-vertical .navbar-nav .nav-link.active::before { background: linear-gradient(180deg, #55d6ff, #b47cff); }
+.navbar-vertical .navbar-heading { color: #697898 !important; }
+.navbar-vertical hr { border-color: var(--req-border); }
+.navbar-vertical .navbar-toggler { background: var(--req-surface-raised); }
+.navbar-vertical .collapse-brand { background: var(--req-surface); }
+
+.card,
+.card.bg-secondary,
+.card-body,
+.records-body,
+.modal-content,
+.dropdown-menu,
+.list-group-item,
+.popover { 
+  color: var(--req-text);
+  background-color: var(--req-surface);
+  border-color: var(--req-border);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .24), 0 0 0 1px rgba(104, 139, 255, .06);
+}
+
+// Bring the main configuration surfaces out of the flat navy palette.
+.main-content .card {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(208, 79, 255, .13), transparent 34%),
+    radial-gradient(circle at 0% 100%, rgba(37, 191, 231, .1), transparent 38%),
+    linear-gradient(135deg, #111d35 0%, #14152c 55%, #20132d 100%);
+  border: 1px solid rgba(116, 146, 255, .2);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .3), 0 0 32px rgba(116, 83, 255, .08);
+}
+.main-content .card-body {
+  background:
+    radial-gradient(circle at 92% 12%, rgba(255, 87, 186, .06), transparent 25%),
+    radial-gradient(circle at 8% 92%, rgba(55, 214, 255, .05), transparent 28%);
+}
+.main-content .card-header {
+  background:
+    linear-gradient(105deg, rgba(36, 193, 235, .18), rgba(125, 92, 231, .2) 52%, rgba(239, 77, 177, .16)) !important;
+}
+.main-content .card-header h3,
+.main-content .card-header h5 { text-shadow: 0 0 18px rgba(140, 190, 255, .22); }
+
+// Argon applies `.bg-secondary` with `!important`, and the logs screen uses
+// that utility on the card. Override the utility and the light table header
+// explicitly so the body of the card cannot fall back to white.
+.card.bg-secondary,
+.card.bg-secondary .card-body,
+.records-body,
+.records-desktop,
+.records-desktop .table { background-color: var(--req-surface) !important; }
+.records-desktop .thead-light,
+.records-desktop .thead-light th { background-color: #1c2945 !important; color: #a9b7d5 !important; }
+.records-desktop td { color: #dfe7ff; }
+.records-desktop table th:first-child,
+.records-desktop table td:first-child {
+  width: 180px !important;
+  white-space: nowrap;
+  padding-right: 1.5rem !important;
+}
+.records-desktop table th:nth-child(2),
+.records-desktop table td:nth-child(2) {
+  width: 140px !important;
+  padding-left: 1rem !important;
+}
+
+.card-header,
+.card-footer,
+.bg-white { background-color: var(--req-surface-raised) !important; }
+.card-header { border-bottom: 1px solid rgba(104, 139, 255, .24) !important; background: linear-gradient(100deg, rgba(50, 211, 255, .1), rgba(155, 123, 255, .14), rgba(255, 87, 186, .08)) !important; }
+.card-header h3,
+.card-header h5,
+.card-header h6 { color: var(--req-text); }
+
+.text-muted,
+.form-control-label,
+.heading-small,
+.navbar-text { color: var(--req-muted) !important; }
+h1, h2, h3, h4, h5, h6, .heading { color: var(--req-text); }
+.heading-small { color: #71dfff !important; }
+.card-body > hr, .card-body hr { border-color: rgba(104, 139, 255, .22); }
+
+.form-control,
+.custom-select,
+.react-dropdown-select,
+.react-dropdown-select-dropdown,
+.react-dropdown-select-item { 
+  color: var(--req-text);
+  background-color: #0d1426;
+  border-color: var(--req-border);
+}
+.form-control::placeholder { color: #7483a5; }
+.form-control:focus,
+.react-dropdown-select:focus-within { 
+  color: var(--req-text);
+  background-color: #111a31;
+  border-color: var(--req-purple);
+  box-shadow: 0 0 0 .2rem rgba(155, 123, 255, .14);
+}
+.form-control:disabled,
+.form-control[readonly] { background-color: #1a2234; color: #8090b1; }
+.input-group-alternative .input-group-prepend .input-group-text,
+.input-group-alternative .input-group-append .input-group-text,
+.input-group-text {
+  color: #9aa8c7;
+  background-color: #0d1426;
+  border-color: var(--req-border);
+}
+.input-group-alternative input.form-control,
+.input-group-alternative .form-control {
+  color: var(--req-text);
+  background-color: #1b2744;
+  border-color: var(--req-border);
+  padding-left: .625rem !important;
+  text-indent: .125rem;
+}
+.input-group-alternative .form-control::placeholder { color: #8290ae; }
+
+// Browsers repaint saved credentials unless autofill is explicitly themed.
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--req-text);
+  -webkit-box-shadow: 0 0 0 1000px #1b2744 inset;
+  box-shadow: 0 0 0 1000px #1b2744 inset;
+  caret-color: var(--req-text);
+}
+input:autofill {
+  color: var(--req-text);
+  background-color: #1b2744;
+}
+.react-dropdown-select-item:hover,
+.react-dropdown-select-item-selected { background: rgba(155, 123, 255, .2); }
+.react-dropdown-select-dropdown { box-shadow: 0 16px 32px rgba(0, 0, 0, .35); }
+
+// The custom select component ships with a more specific white theme.
+.react-dropdown-select.dropdown,
+.react-dropdown-select.dropdown:focus,
+.react-dropdown-select.dropdown:focus-within {
+  color: var(--req-text) !important;
+  background-color: #0d1426 !important;
+  border-color: var(--req-border) !important;
+  box-shadow: none !important;
+}
+.react-dropdown-select.dropdown .react-dropdown-select-input,
+.react-dropdown-select.dropdown .react-dropdown-select-content { color: var(--req-text) !important; }
+.react-dropdown-select.dropdown div[role="list"],
+.react-dropdown-select.dropdown div[role="list"] span {
+  color: var(--req-text) !important;
+  background-color: #111a31 !important;
+  border-color: var(--req-border) !important;
+}
+.react-dropdown-select.dropdown div[role="list"] span:hover,
+.react-dropdown-select.dropdown div[role="list"] span:focus,
+.react-dropdown-select.dropdown .react-dropdown-select-item-selected {
+  color: #fff !important;
+  background-color: rgba(155, 123, 255, .28) !important;
+}
+.custom-select {
+  color: var(--req-text);
+  background-color: #0d1426;
+  border-color: var(--req-border);
+}
+.records-filters select.form-control {
+  color: var(--req-text);
+  background-color: #0d1426;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23dfe7ff' stroke-width='2'/%3E%3C/svg%3E");
+  background-position: right 1.25rem center;
+  background-repeat: no-repeat;
+  background-size: 12px 8px;
+  border-color: var(--req-border);
+  padding-right: 2.5rem;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.custom-select option { color: var(--req-text); background-color: #111a31; }
+
+.form-control,
+.custom-select,
+.react-dropdown-select { transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+.form-control:hover,
+.custom-select:hover,
+.react-dropdown-select.dropdown:hover { border-color: rgba(85, 214, 255, .45) !important; }
+.btn-primary { box-shadow: 0 8px 22px rgba(126, 102, 238, .3); }
+.btn-info { box-shadow: 0 8px 22px rgba(37, 191, 231, .22); }
+
+.table { color: var(--req-text); }
+.table thead th,
+.table td,
+.table th { border-color: var(--req-border); }
+.table thead th { color: var(--req-muted); background: rgba(255, 255, 255, .025); }
+.table-hover tbody tr:hover { color: var(--req-text); background: rgba(155, 123, 255, .07); }
+.table-striped tbody tr:nth-of-type(odd) { background: rgba(255, 255, 255, .025); }
+
+.btn-primary { background: linear-gradient(135deg, #8068ee, #5f54ce); border-color: #8068ee; }
+.btn-primary:hover { background: linear-gradient(135deg, #9b7bff, #7064e7); border-color: #9b7bff; }
+.btn-info { background: linear-gradient(135deg, #25bfe7, #3875e6); border-color: #25bfe7; }
+.btn-default { background: #263452; border-color: #3a4b72; color: #e8edff; }
+.btn-default:hover { background: #334568; color: #fff; }
+
+.alert { border-color: var(--req-border); }
+.modal-header, .modal-footer { border-color: var(--req-border); }
+.close { color: var(--req-text); text-shadow: none; }
+.footer { background: transparent; color: var(--req-muted); }
+
+.records-mobile .record-card,
+.record-card,
+.log-card { background: var(--req-surface); border-color: var(--req-border); }

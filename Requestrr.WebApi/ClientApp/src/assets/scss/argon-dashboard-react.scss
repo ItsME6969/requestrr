@@ -71,6 +71,10 @@
 // React differences
 @import "react/react-differences";
 
+// Requestrr product theme overrides. Keep this last so the palette applies
+// consistently to vendor and Argon components alike.
+@import "custom/dark-theme";
+
 
 .dropdown {
     & .react-dropdown-select-content.react-dropdown-select-type-single {
