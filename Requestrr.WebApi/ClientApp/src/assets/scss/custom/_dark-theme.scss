@@ -142,6 +142,16 @@ a:hover { color: #a4eaff; }
 .records-desktop .thead-light,
 .records-desktop .thead-light th { background-color: #1c2945 !important; color: #a9b7d5 !important; }
 .records-desktop td { color: #dfe7ff; }
+.records-desktop details summary,
+.records-mobile .log-card details summary { color: #aebddd !important; }
+.records-desktop details pre,
+.records-mobile .log-card details pre {
+  color: #cbd6f2 !important;
+  background: rgba(5, 10, 24, .42) !important;
+  border-left: 2px solid rgba(85, 214, 255, .35);
+  padding: .75rem;
+  border-radius: .25rem;
+}
 .records-desktop table th:first-child,
 .records-desktop table td:first-child {
   width: 180px !important;
@@ -186,6 +196,20 @@ h1, h2, h3, h4, h5, h6, .heading { color: var(--req-text); }
   background-color: #111a31;
   border-color: var(--req-purple);
   box-shadow: 0 0 0 .2rem rgba(155, 123, 255, .14);
+}
+
+// Keep unchecked custom controls inside the dark palette instead of using
+// Bootstrap's light gray indicator background.
+.custom-control-input:not(:checked) ~ .custom-control-label::before {
+  background-color: #1b2744 !important;
+  border: 1px solid rgba(151, 166, 210, .3) !important;
+  box-shadow: none !important;
+}
+.custom-control-input:not(:checked):hover ~ .custom-control-label::before {
+  border-color: rgba(85, 214, 255, .65) !important;
+}
+.custom-control-input:not(:checked):focus ~ .custom-control-label::before {
+  box-shadow: 0 0 0 .2rem rgba(155, 123, 255, .14) !important;
 }
 .form-control:disabled,
 .form-control[readonly] { background-color: #1a2234; color: #8090b1; }
@@ -299,13 +323,18 @@ input:autofill {
 .log-card { background: var(--req-surface); border-color: var(--req-border); }
 
 .theme-toggle {
-  color: #fff;
-  background: linear-gradient(135deg, #3d328e, #713d9c 58%, #9b3f8f) !important;
-  border-color: #74dfff !important;
-  box-shadow: 0 0 0 1px rgba(155, 123, 255, .55), 0 0 18px rgba(85, 214, 255, .3), 0 8px 24px rgba(74, 50, 168, .35);
+  color: #dfe7ff;
+  background: linear-gradient(135deg, #252b52, #30264d) !important;
+  border-color: rgba(155, 123, 255, .6) !important;
+  box-shadow: 0 4px 12px rgba(9, 13, 26, .28);
   font-weight: 700;
 }
-.theme-toggle:hover { color: #fff; background: linear-gradient(135deg, #5548b5, #9c51bd 58%, #d04f9f) !important; }
+.theme-toggle:hover {
+  color: #fff;
+  background: linear-gradient(135deg, #303866, #3b2d5c) !important;
+  border-color: rgba(85, 214, 255, .75) !important;
+  box-shadow: 0 5px 15px rgba(9, 13, 26, .34);
+}
 }
 
 // Root scrollbars need an explicit root pseudo-selector; a descendant

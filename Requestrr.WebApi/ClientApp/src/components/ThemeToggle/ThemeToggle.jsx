@@ -4,8 +4,9 @@ import { getSettings, saveTheme } from "../../store/actions/SettingsActions";
 
 function ThemeToggle() {
   const dispatch = useDispatch();
-  const savedTheme = useSelector(state => state.settings.theme || "light");
-  const [theme, setTheme] = useState(savedTheme);
+  const initialTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const savedTheme = useSelector(state => state.settings.theme || initialTheme);
+  const [theme, setTheme] = useState(initialTheme);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -22,6 +23,11 @@ function ThemeToggle() {
     document.documentElement.classList.add("theme-transitioning");
     setTheme(nextTheme);
     document.documentElement.dataset.theme = nextTheme;
+    try {
+      window.localStorage.setItem("requestrr-theme", nextTheme);
+    } catch (error) {
+      // A blocked storage implementation should not prevent theme switching.
+    }
     window.setTimeout(() => {
       document.documentElement.classList.remove("theme-transitioning");
     }, 760);

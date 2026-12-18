@@ -39,6 +39,7 @@ import OverseerrClients from './store/reducers/OverseerrClientsReducer';
 import TvShowsClients from './store/reducers/TvShowsClientsReducer';
 import LidarrClients from "./store/reducers/LidarrClientsReducer.jsx";
 import MusicClients from "./store/reducers/MusicClientsReducer.jsx";
+import LoadingSkeleton from "./components/LoadingSkeleton/LoadingSkeleton.jsx";
 
 
 
@@ -84,6 +85,11 @@ const store = configureStore({
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
+// Paint a theme-aware shell immediately while the settings and auth requests
+// are loading. This keeps navigation and first load from exposing an empty
+// or differently themed frame.
+root.render(<LoadingSkeleton />);
+
 fetch("../api/settings", {
   method: 'GET',
   headers: {
@@ -94,6 +100,11 @@ fetch("../api/settings", {
   .then(data => data.json())
   .then(data => {
     document.documentElement.dataset.theme = data.theme === "dark" ? "dark" : "light";
+    try {
+      window.localStorage.setItem("requestrr-theme", data.theme === "dark" ? "dark" : "light");
+    } catch (error) {
+      // A blocked storage implementation should not prevent the app from loading.
+    }
     root.render(
       <Provider store={store}>
         <BrowserRouter basename={data.baseUrl}>

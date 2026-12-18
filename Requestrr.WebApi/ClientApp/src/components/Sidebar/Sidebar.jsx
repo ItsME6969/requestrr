@@ -17,7 +17,7 @@
 */
 import { useEffect, useState } from "react";
 import { useDispatch } from 'react-redux';
-import { NavLink as NavLinkRRD, Link } from "react-router-dom";
+import { NavLink as NavLinkRRD, Link, useNavigate } from "react-router-dom";
 // nodejs library to set properties for components
 import { PropTypes } from "prop-types";
 import { getSettings } from "../../store/actions/SettingsActions"
@@ -32,8 +32,14 @@ import {
   Nav,
   Container,
   Row,
-  Col
+  Col,
+  Button,
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter
 } from "reactstrap";
+import { logout } from "../../store/actions/UserActions";
 
 
 
@@ -41,8 +47,10 @@ function Sidebar(props) {
   const [collapseOpen, setCollapseOpen] = useState(false);
   const [disableAuthentication, setDisableAuthentication] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   useEffect(() => {
     dispatch(getSettings())
@@ -87,6 +95,12 @@ function Sidebar(props) {
     setCollapseOpen(false);
   };
 
+  const confirmLogout = () => {
+    dispatch(logout());
+    setLogoutConfirmOpen(false);
+    navigate("/auth/");
+  };
+
 
   // creates the links that appear in the left menu / Sidebar
   const createLinks = (routes) => {
@@ -98,7 +112,13 @@ function Sidebar(props) {
             <NavLink
               to={prop.layout + prop.path}
               tag={NavLinkRRD}
-              onClick={closeCollapse}
+              onClick={event => {
+                closeCollapse();
+                if (prop.path === "/logout") {
+                  event.preventDefault();
+                  setLogoutConfirmOpen(true);
+                }
+              }}
               activeclassname="active"
             >
               <i className={prop.icon} />
@@ -113,11 +133,12 @@ function Sidebar(props) {
 
 
   return (
-    <Navbar
-      className={isLoading ? " navbar-vertical fixed-left navbar-light bg-white fade" : "navbar-vertical fixed-left navbar-light bg-white fade show"}
-      expand="md"
-      id="sidenav-main"
-    >
+    <>
+      <Navbar
+        className={isLoading ? " navbar-vertical fixed-left navbar-light bg-white fade" : "navbar-vertical fixed-left navbar-light bg-white fade show"}
+        expand="md"
+        id="sidenav-main"
+      >
       <Container fluid>
         {/* Toggler */}
         <button
@@ -189,7 +210,16 @@ function Sidebar(props) {
           </ul>
         </Collapse>
       </Container>
-    </Navbar>
+      </Navbar>
+      <Modal centered isOpen={logoutConfirmOpen} toggle={() => setLogoutConfirmOpen(false)}>
+        <ModalHeader toggle={() => setLogoutConfirmOpen(false)}>Sign out of Requestrr?</ModalHeader>
+        <ModalBody>Your current session will be ended on this device.</ModalBody>
+        <ModalFooter>
+          <Button color="secondary" onClick={() => setLogoutConfirmOpen(false)}>Cancel</Button>
+          <Button color="danger" onClick={confirmLogout}>Log out</Button>
+        </ModalFooter>
+      </Modal>
+    </>
   );
 }
 

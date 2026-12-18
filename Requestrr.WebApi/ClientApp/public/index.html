@@ -27,6 +27,18 @@
       window.location.replace(basePath + "/auth/login");
     }
   </script>
+  <script>
+    try {
+      var cachedTheme = window.localStorage.getItem("requestrr-theme");
+      document.documentElement.dataset.theme = cachedTheme === "dark" ? "dark" : "light";
+    } catch (error) {
+      document.documentElement.dataset.theme = "light";
+    }
+  </script>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #f8f9fe; }
+    html[data-theme="dark"], html[data-theme="dark"] body { background: #090d1a; color-scheme: dark; }
+  </style>
 
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
