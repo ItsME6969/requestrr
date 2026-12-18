@@ -158,6 +158,9 @@ a:hover { color: #a4eaff; }
   border-left: 2px solid rgba(85, 214, 255, .35);
   padding: .75rem;
   border-radius: .25rem;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .records-desktop table th:first-child,
 .records-desktop table td:first-child {

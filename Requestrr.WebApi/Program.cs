@@ -118,14 +118,14 @@ namespace Requestrr.WebApi
                         .AddJsonFile(CombindPath("appsettings.json"), optional: false, reloadOnChange: true)
 #endif
                         .Build();
-                    SettingsFile.SettingsFolder = config.GetValue<string>("ConfigFolder");
+                    SettingsFile.SettingsFolder = ResolveSettingsFolder(config.GetValue<string>("ConfigFolder"));
                 }
             }
             catch (Exception e)
             {
                 Console.WriteLine("Error reading config folder location.  Using default location.");
                 Console.WriteLine(e.Message);
-                SettingsFile.SettingsFolder = "./config";
+                SettingsFile.SettingsFolder = ResolveSettingsFolder("./config");
             }
 
             UpdateSettingsFile();
@@ -161,6 +161,23 @@ namespace Requestrr.WebApi
             BaseUrl = SettingsFile.Read().BaseUrl;
 
             CreateHostBuilder(args).Build().Run();
+        }
+
+        private static string ResolveSettingsFolder(string configuredFolder)
+        {
+            string environmentFolder = Environment.GetEnvironmentVariable("REQUESTRR_CONFIG_DIR");
+            if (!string.IsNullOrWhiteSpace(environmentFolder))
+                return environmentFolder;
+
+            // Docker deployments commonly mount application data at /config.
+            // Keep the existing /root/config location working for older mounts.
+            if (string.Equals(configuredFolder, "./config", StringComparison.OrdinalIgnoreCase)
+                && Directory.Exists("/config"))
+            {
+                return "/config";
+            }
+
+            return configuredFolder;
         }
 
         private static void UpdateSettingsFile()

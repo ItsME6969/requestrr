@@ -47,7 +47,7 @@ Open a command prompt/terminal and then use the following command create and sta
     docker run -d \
       --name requestrr \
       -p 4545:4545 \
-      -v path to config:/root/config \
+      -v path to config:/config \
       --restart=unless-stopped \
       thomst08/requestrr
 ```
@@ -57,6 +57,8 @@ You can also choose to run the container as a different user. See [docker run](h
 Then simply access the web portal at http://youraddress:4545/ to create your admin account, then you can configure everything through the web portal. <br />
 Once you have configured the bot and invited it to your Discord server, simply type **/help** to see all available commands.
 
+ASP.NET Core Data Protection keys are stored in `config/DataProtection-Keys`, alongside the other Requestrr data, and are persisted by the existing config volume mount. `/config` is the preferred Docker mount path; existing `/root/config` mounts remain supported.
+
 If you just need commands to quickly setup Requestrr with no issues, use the following commands:
 
 ```
@@ -65,7 +67,7 @@ mkdir /opt/Requestrr/config
 docker run -d \
   --name requestrr \
   -p 4545:4545 \
-  -v /opt/Requestrr/config:/root/config \
+  -v /opt/Requestrr/config:/config \
   --restart=unless-stopped \
   thomst08/requestrr
 ```
@@ -95,7 +97,7 @@ Requestrr supports the following environment variables to help you customize you
 docker run -d \
   --name requestrr \
   -p 5000:5000 \
-  -v /opt/Requestrr/config:/root/config \
+  -v /opt/Requestrr/config:/config \
   -e REQUESTRR_PORT=5000 \
   -e REQUESTRR_BASEURL=/requestrr \
   --restart=unless-stopped \

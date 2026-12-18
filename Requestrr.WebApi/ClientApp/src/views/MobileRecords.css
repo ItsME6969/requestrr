@@ -9,7 +9,16 @@
 .logs-table .log-source { white-space: nowrap; }
 .logs-table .log-level { vertical-align: middle; }
 .logs-table .log-details { margin-top: 7px; }
-.logs-table .log-details pre { max-height: 240px; overflow: auto; }
+.logs-table .log-details-meta { overflow-wrap: anywhere; word-break: break-word; }
+.logs-table .log-details pre {
+  max-width: 100%;
+  max-height: 240px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.logs-table .log-technical-details { color: #6b7894; }
 
 @media (max-width: 767.98px) {
   .records-desktop { display: none; }

@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -59,6 +60,15 @@ namespace Requestrr.WebApi
 
             services.AddControllersWithViews();
             services.AddHttpClient();
+
+            // Keep the ASP.NET Core key ring with Requestrr's existing config
+            // files so the Docker /root/config mount persists it across
+            // container recreation.
+            var dataProtectionKeyPath = Path.Combine(SettingsFile.SettingsFolder, "DataProtection-Keys");
+            Directory.CreateDirectory(dataProtectionKeyPath);
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeyPath))
+                .SetApplicationName("Requestrr");
 
             // In production, the React files will be served from this directory
             services.AddSpaStaticFiles(configuration =>

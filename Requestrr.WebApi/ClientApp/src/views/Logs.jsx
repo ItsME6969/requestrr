@@ -302,10 +302,18 @@ function GroupMeta({ group }) {
 }
 
 function LogDetails({ entry }) {
+  const technicalDetails = [
+    entry.category,
+    entry.eventId ? `Event ${entry.eventId}` : "",
+    displayMessage(entry)
+  ].filter(Boolean).join("\n");
+
   return <details className="log-details">
     <summary>{entry.exception ? "Show exception details" : "Show technical details"}</summary>
-    <div className="log-details-meta">{entry.category}{entry.eventId ? ` · event ${entry.eventId}` : ""}</div>
-    {entry.exception ? <pre>{entry.exception}</pre> : <div className="log-details-message">{displayMessage(entry)}</div>}
+    {entry.exception ? <>
+      <div className="log-details-meta">{entry.category}{entry.eventId ? ` · event ${entry.eventId}` : ""}</div>
+      <pre>{entry.exception}</pre>
+    </> : <pre className="log-technical-details">{technicalDetails}</pre>}
   </details>;
 }
 
