@@ -1,7 +1,7 @@
 version: "3.4"
 services:
   requestrr:
-    image: thomst08/requestrr
+    image: ghcr.io/itsme6969/requestrr:latest
     hostname: requestrr
     container_name: requestrr
     ports:

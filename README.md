@@ -49,7 +49,7 @@ Open a command prompt/terminal and then use the following command create and sta
       -p 4545:4545 \
       -v path to config:/config \
       --restart=unless-stopped \
-      thomst08/requestrr
+      ghcr.io/itsme6969/requestrr:latest
 ```
 
 You can also choose to run the container as a different user. See [docker run](https://docs.docker.com/engine/reference/run/#user) reference for how to set the user for your container.
@@ -69,7 +69,7 @@ docker run -d \
   -p 4545:4545 \
   -v /opt/Requestrr/config:/config \
   --restart=unless-stopped \
-  thomst08/requestrr
+  ghcr.io/itsme6969/requestrr:latest
 ```
 
 <br />
@@ -101,7 +101,7 @@ docker run -d \
   -e REQUESTRR_PORT=5000 \
   -e REQUESTRR_BASEURL=/requestrr \
   --restart=unless-stopped \
-  thomst08/requestrr
+  ghcr.io/itsme6969/requestrr:latest
 ```
 
 > ⚠️ **Note**: When setting `REQUESTRR_BASEURL`, make sure it matches your reverse proxy config if you're serving Requestrr under a subpath.
