@@ -20,6 +20,72 @@ import "./MobileRecords.css";
 
 const pageSize = 100;
 const levels = ["", "Trace", "Debug", "Information", "Warning", "Error", "Critical"];
+const groupWindowMs = 5 * 60 * 1000;
+
+const levelLabel = level => ({
+  Trace: "TRACE",
+  Debug: "DEBUG",
+  Information: "INFO",
+  Warning: "WARN",
+  Error: "ERROR",
+  Critical: "CRITICAL"
+}[level] || (level || "UNKNOWN").toUpperCase());
+
+const displayMessage = entry => {
+  const message = entry.message || "";
+  if (!entry.exception) return message;
+
+  // Older persisted entries may have appended the exception message to the
+  // formatted message without a separator. Strip that duplicate at render
+  // time so existing logs become readable without rewriting the log file.
+  const firstLine = entry.exception.split("\n")[0] || "";
+  const separator = firstLine.indexOf(": ");
+  const exceptionMessage = separator >= 0 ? firstLine.substring(separator + 2) : "";
+  if (exceptionMessage && message.endsWith(exceptionMessage)) {
+    return message.substring(0, message.length - exceptionMessage.length).replace(/[\s:]+$/, "");
+  }
+
+  return message.replace(/([a-z)])(Connection refused\b)/g, "$1 $2");
+};
+
+const sourceLabel = category => {
+  if (!category) return "Application";
+  if (category.startsWith("System.Net.Http.HttpClient.")) return "HTTP";
+  if (category.startsWith("Microsoft.Hosting.") || category.startsWith("Microsoft.AspNetCore.")) return "System";
+  if (/Overseerr/i.test(category)) return "Overseerr";
+  if (/Discord|ChatBot/i.test(category)) return "Discord";
+  if (/Sonarr/i.test(category)) return "Sonarr";
+  if (/Radarr/i.test(category)) return "Radarr";
+  if (/Lidarr/i.test(category)) return "Lidarr";
+  if (/Ombi/i.test(category)) return "Ombi";
+  const leaf = category.split(".").pop() || category;
+  return leaf.replace(/(Client|Service|Controller|Provider)$/i, "") || "Application";
+};
+
+const isDiagnostic = entry => {
+  const category = entry.category || "";
+  return (category.startsWith("System.Net.Http.") || category.startsWith("Microsoft.")) &&
+    !["Warning", "Error", "Critical"].includes(entry.level);
+};
+
+const groupEntries = entries => entries.reduce((groups, entry) => {
+  const previous = groups[groups.length - 1];
+  const sameEvent = previous &&
+    previous.source === sourceLabel(entry.category) &&
+    previous.entry.level === entry.level &&
+    previous.entry.message === entry.message &&
+    previous.entry.exception === entry.exception &&
+    Math.abs(new Date(previous.entry.timestamp).getTime() - new Date(entry.timestamp).getTime()) <= groupWindowMs;
+
+  if (sameEvent) {
+    previous.entries.push(entry);
+    previous.firstTimestamp = entry.timestamp;
+    return groups;
+  }
+
+  groups.push({ entry, entries: [entry], source: sourceLabel(entry.category), firstTimestamp: entry.timestamp });
+  return groups;
+}, []);
 
 function Logs() {
   const token = useSelector(state => state.user.token);
@@ -35,7 +101,17 @@ function Logs() {
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
   const loadMoreRef = useRef(null);
+
+  const visibleEntries = useMemo(
+    () => showDiagnostics ? entries : entries.filter(entry => !isDiagnostic(entry)),
+    [entries, showDiagnostics]
+  );
+  const groupedEntries = useMemo(() => groupEntries(visibleEntries), [visibleEntries]);
+  const errorCount = visibleEntries.filter(entry => ["Error", "Critical"].includes(entry.level)).length;
+  const warningCount = visibleEntries.filter(entry => entry.level === "Warning").length;
+  const hiddenDiagnosticCount = entries.length - visibleEntries.length;
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ skip: "0", take: String(pageSize) });
@@ -167,11 +243,19 @@ function Logs() {
                 <div className="d-flex justify-content-between align-items-center flex-wrap">
                   <div>
                     <h3 className="mb-1">Logs</h3>
-                    <small className={connected ? "text-success" : "text-muted"}>{connected ? "Live updates connected" : "Live updates disconnected"}</small>
+                    <div className="logs-status-row">
+                      <small className={connected ? "text-success" : "text-muted"}>{connected ? "Live updates connected" : "Live updates disconnected"}</small>
+                      <span className="logs-summary"><strong>{errorCount}</strong> errors · <strong>{warningCount}</strong> warnings</span>
+                    </div>
                   </div>
-                  <Button color="danger" size="sm" onClick={() => setConfirmOpen(true)} disabled={deleting || !total}>
-                    {deleting ? "Deleting..." : "Delete all logs"}
-                  </Button>
+                  <div className="logs-actions">
+                    <Button color={showDiagnostics ? "info" : "secondary"} outline={!showDiagnostics} size="sm" onClick={() => setShowDiagnostics(current => !current)}>
+                      {showDiagnostics ? "Hide diagnostics" : "Show diagnostics"}
+                    </Button>
+                    <Button color="danger" size="sm" onClick={() => setConfirmOpen(true)} disabled={deleting || !total}>
+                      {deleting ? "Deleting..." : "Delete all logs"}
+                    </Button>
+                  </div>
                 </div>
                 <Row className="mt-3 records-filters" style={{ marginLeft: 0, marginRight: 0 }}>
                   <Col md="3" className="mb-2" style={{ minWidth: 0 }}><Input type="select" value={level} onChange={event => setLevel(event.target.value)}>{levels.map(item => <option key={item} value={item}>{item || "All levels"}</option>)}</Input></Col>
@@ -181,29 +265,17 @@ function Logs() {
               </CardHeader>
               <CardBody className="records-body">
                 {error ? <p className="text-danger">{error}</p> : null}
+                {!showDiagnostics && hiddenDiagnosticCount ? <div className="logs-diagnostics-note">{hiddenDiagnosticCount} framework diagnostic{hiddenDiagnosticCount === 1 ? "" : "s"} hidden. Use “Show diagnostics” to view them.</div> : null}
                 <div className="records-mobile">
-                  {entries.map(entry => <article className="record-card log-card" key={entry.id}>
-                    <div className="log-card-heading"><strong className={levelClass(entry.level)}>{entry.level}</strong><time>{new Date(entry.timestamp).toLocaleString()}</time></div>
-                    <div className="log-card-message">{entry.message}</div>
-                    <div className="log-card-category">{entry.category}</div>
-                    {entry.exception ? <details className="mt-2"><summary>Exception details</summary><pre>{entry.exception}</pre></details> : null}
-                  </article>)}
-                  {!entries.length && !loading && !error ? <p className="records-empty">No logs recorded.</p> : null}
+                  {groupedEntries.map(group => <LogCard key={group.entry.id} group={group} levelClass={levelClass} />)}
+                  {!groupedEntries.length && !loading && !error ? <p className="records-empty">No logs recorded.</p> : null}
                 </div>
                 <div className="records-desktop" style={{ width: "100%", overflowX: "hidden" }}>
-                  <Table className="align-items-center table-flush" style={{ tableLayout: "fixed", width: "100%", maxWidth: "100%" }}>
-                    <thead className="thead-light"><tr><th style={{ width: "150px", whiteSpace: "normal" }}>Time</th><th style={{ width: "125px", minWidth: "125px", whiteSpace: "nowrap" }}>Level</th><th style={{ width: "22%", whiteSpace: "normal" }}>Category</th><th style={{ whiteSpace: "normal" }}>Message</th></tr></thead>
+                  <Table className="align-items-center table-flush logs-table" style={{ tableLayout: "fixed", width: "100%", maxWidth: "100%" }}>
+                    <thead className="thead-light"><tr><th style={{ width: "145px" }}>Time</th><th style={{ width: "82px" }}>Level</th><th style={{ width: "125px" }}>Source</th><th>Event</th></tr></thead>
                     <tbody>
-                      {entries.map(entry => <tr key={entry.id}>
-                        <td className="text-nowrap" style={{ maxWidth: "150px" }}>{new Date(entry.timestamp).toLocaleString()}</td>
-                        <td className={levelClass(entry.level)} style={{ width: "125px", minWidth: "125px", overflow: "visible", whiteSpace: "nowrap", wordBreak: "normal" }}>{entry.level}</td>
-                        <td style={{ minWidth: 0, overflow: "hidden", overflowWrap: "anywhere", wordBreak: "break-all", whiteSpace: "normal" }}>{entry.category}</td>
-                        <td style={{ minWidth: 0, overflow: "hidden", overflowWrap: "anywhere", wordBreak: "break-all", whiteSpace: "normal" }}>
-                          <div style={{ maxWidth: "100%", overflowWrap: "anywhere", wordBreak: "break-all", whiteSpace: "normal" }}>{entry.message}</div>
-                          {entry.exception ? <details className="mt-2"><summary className="text-muted">Exception details</summary><pre className="small mt-2" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "break-all", maxWidth: "100%" }}>{entry.exception}</pre></details> : null}
-                        </td>
-                      </tr>)}
-                      {!entries.length && !loading && !error ? <tr><td colSpan="4" className="text-center">No logs recorded.</td></tr> : null}
+                      {groupedEntries.map(group => <LogTableRow key={group.entry.id} group={group} levelClass={levelClass} />)}
+                      {!groupedEntries.length && !loading && !error ? <tr><td colSpan="4" className="text-center">No logs recorded.</td></tr> : null}
                     </tbody>
                   </Table>
                 </div>
@@ -223,6 +295,46 @@ function Logs() {
       </Modal>
     </>
   );
+}
+
+function GroupMeta({ group }) {
+  return group.entries.length > 1 ? <span className="log-occurrences">{group.entries.length} occurrences · first {new Date(group.firstTimestamp).toLocaleTimeString()}</span> : null;
+}
+
+function LogDetails({ entry }) {
+  return <details className="log-details">
+    <summary>{entry.exception ? "Show exception details" : "Show technical details"}</summary>
+    <div className="log-details-meta">{entry.category}{entry.eventId ? ` · event ${entry.eventId}` : ""}</div>
+    {entry.exception ? <pre>{entry.exception}</pre> : <div className="log-details-message">{displayMessage(entry)}</div>}
+  </details>;
+}
+
+function LogCard({ group, levelClass }) {
+  const entry = group.entry;
+  return <article className="record-card log-card">
+    <div className="log-card-heading">
+      <span className={`log-level ${levelClass(entry.level)}`}>{levelLabel(entry.level)}</span>
+      <span className="log-source">{group.source}</span>
+      <time>{new Date(entry.timestamp).toLocaleString()}</time>
+    </div>
+    <div className="log-card-message">{displayMessage(entry)}</div>
+    <GroupMeta group={group} />
+    <LogDetails entry={entry} />
+  </article>;
+}
+
+function LogTableRow({ group, levelClass }) {
+  const entry = group.entry;
+  return <tr>
+    <td className="text-nowrap log-time">{new Date(entry.timestamp).toLocaleString()}</td>
+    <td><span className={`log-level ${levelClass(entry.level)}`}>{levelLabel(entry.level)}</span></td>
+    <td><span className="log-source">{group.source}</span></td>
+    <td className="log-event-cell">
+      <div className="log-event-message">{displayMessage(entry)}</div>
+      <GroupMeta group={group} />
+      <LogDetails entry={entry} />
+    </td>
+  </tr>;
 }
 
 export default Logs;

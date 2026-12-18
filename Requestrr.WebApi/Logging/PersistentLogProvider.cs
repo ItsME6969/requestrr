@@ -39,13 +39,23 @@ namespace Requestrr.WebApi.Logging
 
             try
             {
+                var message = formatter(state, exception);
+
+                // A number of older call sites append ex.Message even when the
+                // exception is already supplied to the logger. Keep the stored
+                // message useful without losing the full exception below it.
+                if (exception != null && !string.IsNullOrWhiteSpace(message) && !string.IsNullOrWhiteSpace(exception.Message) && message.EndsWith(exception.Message, StringComparison.Ordinal))
+                {
+                    message = message.Substring(0, message.Length - exception.Message.Length).TrimEnd(' ', ':');
+                }
+
                 _store.Add(new LogEntry
                 {
                     Timestamp = DateTime.UtcNow,
                     Level = logLevel.ToString(),
                     Category = _categoryName,
                     EventId = eventId.Id,
-                    Message = formatter(state, exception),
+                    Message = message,
                     Exception = exception?.ToString()
                 });
             }

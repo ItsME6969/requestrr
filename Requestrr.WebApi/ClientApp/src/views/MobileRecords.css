@@ -1,5 +1,16 @@
 .records-mobile { display: none; }
 
+.logs-status-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logs-summary { color: #8898aa; font-size: .75rem; }
+.logs-actions { display: flex; align-items: center; gap: 8px; }
+.logs-diagnostics-note { margin-bottom: 12px; padding: 8px 10px; border-left: 3px solid #5e72e4; color: #8898aa; background: rgba(94, 114, 228, .08); font-size: .8rem; }
+.logs-table .log-time { min-width: 170px; width: 170px; padding-right: 28px !important; color: #8898aa; font-size: .8rem; }
+.logs-table .log-event-message { color: #32325d; overflow-wrap: anywhere; }
+.logs-table .log-source { white-space: nowrap; }
+.logs-table .log-level { vertical-align: middle; }
+.logs-table .log-details { margin-top: 7px; }
+.logs-table .log-details pre { max-height: 240px; overflow: auto; }
+
 @media (max-width: 767.98px) {
   .records-desktop { display: none; }
   .records-mobile { display: grid; gap: 12px; }
@@ -20,11 +31,18 @@
   .record-row { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding-top: 7px; }
   .record-row > :first-child { color: #8898aa; flex-shrink: 0; }
   .record-row > :last-child { min-width: 0; text-align: right; }
-  .log-card-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .log-card-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .log-card-heading time { color: #8898aa; font-size: .75rem; text-align: right; }
+  .log-card time { margin-left: auto; }
   .log-card-message { margin-top: 8px; white-space: pre-wrap; }
-  .log-card-category { margin-top: 8px; color: #8898aa; font-size: .75rem; }
-  .log-card details { color: #525f7f; }
+  .log-source { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; background: rgba(82, 95, 127, .1); color: #525f7f; font-size: .72rem; font-weight: 600; }
+  .log-level { display: inline-flex; min-width: 48px; justify-content: center; padding: 3px 6px; border-radius: 4px; font-size: .68rem; font-weight: 800; letter-spacing: .04em; }
+  .log-occurrences { display: block; margin-top: 6px; color: #8898aa; font-size: .72rem; }
+  .log-details { margin-top: 9px; color: #525f7f; font-size: .75rem; }
+  .log-details summary { cursor: pointer; color: #6b7894; }
+  .log-details-meta { margin-top: 7px; color: #8898aa; overflow-wrap: anywhere; }
   .log-card pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
   .records-empty { margin: 0; padding: 20px 0; text-align: center; color: #8898aa; }
+  .logs-actions { width: 100%; margin-top: 12px; }
+  .logs-actions .btn { flex: 1; }
 }

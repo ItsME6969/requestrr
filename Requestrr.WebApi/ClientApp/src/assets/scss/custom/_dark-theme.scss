@@ -142,6 +142,13 @@ a:hover { color: #a4eaff; }
 .records-desktop .thead-light,
 .records-desktop .thead-light th { background-color: #1c2945 !important; color: #a9b7d5 !important; }
 .records-desktop td { color: #dfe7ff; }
+.logs-table .log-time { color: var(--req-muted); }
+.logs-table .log-event-message { color: var(--req-text); }
+.log-source { background: rgba(151, 166, 210, .16); color: #dfe7ff; }
+.log-level { background: rgba(151, 166, 210, .14); }
+.log-occurrences, .logs-summary, .logs-diagnostics-note, .log-details-meta { color: var(--req-muted); }
+.log-details { color: var(--req-text); }
+.log-details summary { color: #aebddd !important; }
 .records-desktop details summary,
 .records-mobile .log-card details summary { color: #aebddd !important; }
 .records-desktop details pre,
@@ -154,13 +161,13 @@ a:hover { color: #a4eaff; }
 }
 .records-desktop table th:first-child,
 .records-desktop table td:first-child {
-  width: 180px !important;
+  width: 170px !important;
   white-space: nowrap;
-  padding-right: 1.5rem !important;
+  padding-right: 28px !important;
 }
 .records-desktop table th:nth-child(2),
 .records-desktop table td:nth-child(2) {
-  width: 140px !important;
+  width: 82px !important;
   padding-left: 1rem !important;
 }
 
