@@ -23,6 +23,13 @@ Requestrr is a chatbot used to simplify using services like Sonarr/Radarr/Lidarr
 
 <br />
 
+<p align="center">
+  <img src="docs/screenshots/requestrr-neon-aurora.png" alt="Requestrr Neon Aurora desktop theme" width="82%" />
+  <img src="docs/screenshots/requestrr-neon-aurora-mobile.png" alt="Requestrr Neon Aurora mobile theme" width="15%" />
+</p>
+
+<br />
+
 Installation & Configuration
 ==================
 
