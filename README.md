@@ -1,7 +1,5 @@
-[![Paypal](https://img.shields.io/badge/Paypal-Donate-success?style=for-the-badge&logo=paypal)](https://www.paypal.com/donate/?business=QT2Y72ABMYJNG&no_recurring=0&currency_code=AUD) 
-[![Discord](https://img.shields.io/discord/674782527139086350?color=7289DA&label=Discord&style=for-the-badge&logo=discord)](https://discord.gg/atjrUen5fJ)
 [![DockerHub](https://img.shields.io/badge/Docker-Hub-%23099cec?style=for-the-badge&logo=docker)](https://hub.docker.com/r/thomst08/requestrr)
-[![DockerHub](https://img.shields.io/badge/GitHub-Repo-lightgrey?style=for-the-badge&logo=github)](https://github.com/thomst08/requestrr/)
+[![GitHub](https://img.shields.io/badge/GitHub-Repo-lightgrey?style=for-the-badge&logo=github)](https://github.com/ItsME6969/requestrr/)
 
 
 Requestrr 
@@ -34,7 +32,7 @@ Installation & Configuration
 ==================
 
 Refer to the Wiki for detailed steps:
-https://github.com/thomst08/requestrr/wiki
+https://github.com/ItsME6969/requestrr/wiki
 
 <br />
 
@@ -112,7 +110,7 @@ Build Instructions
 ==================
 
 Refer to the Wiki for detailed steps on how to build:
-https://github.com/thomst08/requestrr/wiki/Build-Instructions
+https://github.com/ItsME6969/requestrr/wiki/Build-Instructions
 
 <br>
 

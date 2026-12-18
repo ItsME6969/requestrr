@@ -60,6 +60,36 @@ function Sidebar(props) {
       });
   }, []);
 
+  useEffect(() => {
+    if (!collapseOpen || !window.matchMedia("(max-width: 767.98px)").matches) {
+      return undefined;
+    }
+
+    const scrollY = window.scrollY;
+    const body = document.body;
+    const previousStyles = {
+      overflow: body.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      width: body.style.width
+    };
+
+    // Keep the page fixed behind the open mobile navigation, including on
+    // mobile Safari where overflow:hidden alone still allows touch scrolling.
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+
+    return () => {
+      body.style.overflow = previousStyles.overflow;
+      body.style.position = previousStyles.position;
+      body.style.top = previousStyles.top;
+      body.style.width = previousStyles.width;
+      window.scrollTo(0, scrollY);
+    };
+  }, [collapseOpen]);
+
   const routes = props.routes;
   const logo = props.logo;
   let navbarBrandProps;
@@ -196,16 +226,10 @@ function Sidebar(props) {
           <h6 className="navbar-heading text-muted">Support</h6>
           <ul className="mb-md-3 navbar-nav">
             <li className="nav-item">
-              <a className="nav-link" target="_blank" href="https://github.com/thomst08/requestrr/wiki"><i className="fas big fa-book" style={{ color: 'darkgreen' }}></i>Wiki</a>
+              <a className="nav-link" target="_blank" href="https://github.com/ItsME6969/requestrr/wiki"><i className="fas big fa-book" style={{ color: 'darkgreen' }}></i>Wiki</a>
             </li>
             <li className="nav-item">
-              <a className="nav-link" target="_blank" href="https://www.paypal.com/donate/?business=QT2Y72ABMYJNG&no_recurring=0&currency_code=AUD"><i className="fas big fa-heart text-red"></i>Donate</a>
-            </li>
-            <li className="nav-item">
-              <a className="nav-link" target="_blank" href="https://discord.gg/atjrUen5fJ"><i className="fab big fa-discord" style={{ color: '#7289DA' }}></i>Discord</a>
-            </li>
-            <li className="nav-item">
-              <a className="nav-link" target="_blank" href="https://github.com/thomst08/requestrr/issues"><i className="fab big fa-github" style={{ color: 'black' }} ></i>Github</a>
+              <a className="nav-link" target="_blank" href="https://github.com/ItsME6969/requestrr/issues"><i className="fab big fa-github" style={{ color: 'black' }} ></i>Github</a>
             </li>
           </ul>
         </Collapse>
