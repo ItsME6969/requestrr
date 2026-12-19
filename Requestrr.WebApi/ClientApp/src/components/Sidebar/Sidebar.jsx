@@ -222,18 +222,15 @@ function Sidebar(props) {
           <Nav navbar>
             {createLinks(routes)}
           </Nav>
-          <hr className="my-3" />
-          <h6 className="navbar-heading text-muted">Support</h6>
-          <ul className="mb-md-3 navbar-nav">
-            <li className="nav-item">
-              <a className="nav-link" target="_blank" href="https://github.com/ItsME6969/requestrr/wiki"><i className="fas big fa-book" style={{ color: 'darkgreen' }}></i>Wiki</a>
-            </li>
-            <li className="nav-item">
-              <a className="nav-link" target="_blank" href="https://github.com/ItsME6969/requestrr/issues"><i className="fab big fa-github" style={{ color: 'black' }} ></i>Github</a>
-            </li>
-          </ul>
         </Collapse>
       </Container>
+      <div className="sidebar-footer d-none d-md-block">
+        <ul className="mb-0 navbar-nav">
+          <li className="nav-item">
+            <a className="nav-link" target="_blank" rel="noreferrer" href="https://github.com/ItsME6969/requestrr"><i className="fab big fa-github" style={{ color: 'black' }} ></i>Github</a>
+          </li>
+        </ul>
+      </div>
       </Navbar>
       <Modal centered isOpen={logoutConfirmOpen} toggle={() => setLogoutConfirmOpen(false)}>
         <ModalHeader toggle={() => setLogoutConfirmOpen(false)}>Sign out of Requestrr?</ModalHeader>

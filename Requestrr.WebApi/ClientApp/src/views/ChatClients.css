@@ -27,6 +27,132 @@
 .discord-status-dot.is-disconnected { background: #f5365c; }
 .discord-status:focus-visible { outline: 2px solid #525f7f; outline-offset: 3px; }
 
+.discord-setup-card {
+  border: 1px solid rgba(94, 114, 228, .28);
+  border-radius: .375rem;
+  padding: 1.25rem;
+  background: rgba(94, 114, 228, .06);
+}
+
+.discord-setup-heading,
+.discord-setup-actions,
+.discord-setup-checks {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+
+.discord-setup-heading {
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.discord-setup-actions { padding-top: .25rem; }
+
+.discord-setup-state {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  color: #fb6340;
+  font-size: .875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.discord-setup-state.is-connected { color: #2dce89; }
+
+.discord-setup-bot { margin-top: .75rem; }
+
+.discord-setup-checks {
+  margin: 1rem 0;
+  color: #8898aa;
+  font-size: .8125rem;
+}
+
+.discord-setup-checks span.is-complete { color: #2dce89; }
+
+.discord-setup-actions .btn { margin: 0; }
+
+/* react-dropdown-select renders its placeholder through a nested input, so it
+   does not inherit the normal form-control placeholder color. */
+.react-dropdown-select-input::placeholder {
+  color: #aab5c5;
+  opacity: 1;
+}
+
+.guided-setup-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.guided-setup-step {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: #8898aa;
+  font-size: .75rem;
+}
+
+.guided-setup-step span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  flex: 0 0 1.65rem;
+  border: 1px solid #8898aa;
+  border-radius: 50%;
+}
+
+.guided-setup-step.is-current { color: #5e72e4; font-weight: 600; }
+.guided-setup-step.is-current span { border-color: #5e72e4; background: rgba(94, 114, 228, .12); }
+.guided-setup-step.is-complete { color: #2dce89; }
+.guided-setup-step.is-complete span { border-color: #2dce89; background: rgba(45, 206, 137, .12); }
+
+.guided-setup-content ol { padding-left: 1.25rem; }
+.guided-setup-content li { margin-bottom: .55rem; }
+
+.guided-setup-permissions {
+  padding: 1rem;
+  margin: 1rem 0;
+  border: 1px solid rgba(94, 114, 228, .24);
+  border-radius: .375rem;
+  background: rgba(94, 114, 228, .06);
+}
+
+.guided-setup-permissions ul {
+  columns: 2;
+  margin-bottom: .75rem;
+  padding-left: 1.25rem;
+}
+
+.guided-setup-permissions li { margin-bottom: .25rem; }
+
+.guided-setup-summary,
+.guided-setup-verification {
+  padding: 1rem;
+  margin: 1rem 0;
+  border-radius: .375rem;
+  background: rgba(0, 0, 0, .08);
+}
+
+.guided-setup-summary div,
+.guided-setup-verification div { margin-bottom: .45rem; }
+.guided-setup-summary div:last-child,
+.guided-setup-verification div:last-child { margin-bottom: 0; }
+.guided-setup-verification { color: #8898aa; }
+.guided-setup-verification .is-complete { color: #2dce89; }
+
+@media (max-width: 767.98px) {
+  .guided-setup-steps { gap: .2rem; }
+  .guided-setup-step { display: block; text-align: center; }
+  .guided-setup-step span { margin: 0 auto .25rem; }
+  .guided-setup-step small { display: block; font-size: .62rem; }
+  .guided-setup-permissions ul { columns: 1; }
+}
+
 @keyframes discord-status-pulse {
   50% { opacity: .45; transform: scale(.85); }
 }

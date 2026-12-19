@@ -6,6 +6,7 @@ export default function ChatClientsReducer(state = {}, action) {
       chatClient: action.payload.client,
       clientId: action.payload.clientId,
       botToken: action.payload.botToken,
+      botTokenConfigured: action.payload.botTokenConfigured,
       statusMessage: action.payload.statusMessage,
       monitoredChannels: action.payload.monitoredChannels,
       tvShowRoles: action.payload.tvShowRoles,

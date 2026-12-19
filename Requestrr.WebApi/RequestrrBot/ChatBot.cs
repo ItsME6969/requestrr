@@ -1,8 +1,12 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Threading;
 using DSharpPlus;
@@ -77,6 +81,192 @@ namespace Requestrr.WebApi.RequestrrBot
             var heartbeat = _heartbeatSentAt;
             var healthy = _gatewayReady && heartbeat.HasValue && (DateTime.UtcNow - heartbeat.Value).TotalMinutes < UnrecoverableHeartbeatInterval;
             return new { state = healthy ? "connected" : _recovering ? "recovering" : _client == null ? "disconnected" : "connecting", lastHeartbeatUtc = heartbeat, description = "Gateway heartbeat status; slash commands are not tested." };
+        }
+
+        public object GetDiscordSetupState()
+        {
+            var heartbeat = _heartbeatSentAt;
+            var healthy = _gatewayReady && heartbeat.HasValue && (DateTime.UtcNow - heartbeat.Value).TotalMinutes < UnrecoverableHeartbeatInterval;
+            var state = healthy ? "connected" : _recovering ? "recovering" : _client == null ? "disconnected" : "connecting";
+            var guilds = new List<object>();
+            var hasSendableChannel = false;
+            var hasCommandChannel = false;
+
+            if (_client != null)
+            {
+                foreach (var guild in _client.Guilds.Values.OrderBy(x => x.Name))
+                {
+                    var channels = new List<object>();
+
+                    foreach (var channel in guild.Channels.Values
+                        .Where(IsSelectableTextChannel)
+                        .OrderBy(x => x.Position)
+                        .ThenBy(x => x.Name))
+                    {
+                        var permissions = guild.CurrentMember == null
+                            ? (Permissions)0
+                            : channel.PermissionsFor(guild.CurrentMember);
+                        var canView = HasPermission(permissions, Permissions.AccessChannels);
+                        var canSend = canView && HasPermission(permissions, Permissions.SendMessages);
+                        var canUseCommands = canView && HasPermission(permissions, Permissions.UseApplicationCommands);
+
+                        hasSendableChannel |= canSend;
+                        hasCommandChannel |= canUseCommands;
+
+                        channels.Add(new
+                        {
+                            id = channel.Id.ToString(),
+                            name = channel.Name,
+                            type = channel.Type.ToString(),
+                            canView,
+                            canSend,
+                            canUseCommands
+                        });
+                    }
+
+                    guilds.Add(new
+                    {
+                        id = guild.Id.ToString(),
+                        name = guild.Name,
+                        iconUrl = guild.IconUrl,
+                        channels,
+                        roles = guild.Roles.Values
+                            .Where(x => !x.IsManaged)
+                            .OrderByDescending(x => x.Position)
+                            .Select(x => new
+                            {
+                                id = x.Id.ToString(),
+                                name = x.Name,
+                                position = x.Position
+                            })
+                            .ToArray()
+                    });
+                }
+            }
+
+            var currentUser = _client?.CurrentUser;
+            var configuredClientId = _discordSettingsProvider.Provide().ClientID;
+
+            return new
+            {
+                state,
+                bot = currentUser == null ? null : new
+                {
+                    id = currentUser.Id.ToString(),
+                    username = currentUser.Username,
+                    avatarUrl = currentUser.AvatarUrl
+                },
+                inviteUrl = BuildDiscordInviteUrl(configuredClientId),
+                guilds,
+                checks = new
+                {
+                    connected = state == "connected",
+                    serverFound = guilds.Count > 0,
+                    canSendMessages = hasSendableChannel,
+                    canUseApplicationCommands = hasCommandChannel
+                }
+            };
+        }
+
+        private static string FindClientAsset(string buildAsset, string publicAsset)
+        {
+            var candidates = new[]
+            {
+                Program.CombindPath($"ClientApp/build/{buildAsset}"),
+                Program.CombindPath($"ClientApp/public/{publicAsset}"),
+                Path.Combine(Directory.GetCurrentDirectory(), $"ClientApp/build/{buildAsset}"),
+                Path.Combine(Directory.GetCurrentDirectory(), $"ClientApp/public/{publicAsset}")
+            };
+
+            return candidates.FirstOrDefault(File.Exists);
+        }
+
+        public async Task EnsureRequestrrBrandingAsync(DiscordClient discord, string botToken)
+        {
+            var currentUser = discord?.CurrentUser;
+            if (currentUser == null)
+                return;
+
+            if (string.IsNullOrWhiteSpace(currentUser.AvatarHash))
+            {
+                var avatarPath = FindClientAsset("requestrr-avatar.png", "requestrr-avatar.png")
+                    ?? FindClientAsset("apple-icon.png", "apple-icon.png");
+
+                if (avatarPath == null)
+                {
+                    _logger.LogWarning("The Requestrr PWA logo is not available; keeping the Discord default avatar.");
+                }
+                else
+                {
+                    try
+                    {
+                        using var avatar = File.OpenRead(avatarPath);
+                        await discord.UpdateCurrentUserAsync(currentUser.Username, new Optional<Stream>(avatar));
+                        _logger.LogInformation("Applied the Requestrr PWA logo to the Discord bot avatar.");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Could not apply the Requestrr PWA logo to the Discord bot avatar.");
+                    }
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(currentUser.BannerHash) && !string.IsNullOrWhiteSpace(botToken))
+            {
+                var bannerPath = FindClientAsset("requestrr-banner.png", "requestrr-banner.png");
+
+                if (bannerPath == null)
+                {
+                    _logger.LogWarning("The Requestrr banner image is not available; keeping the Discord default banner.");
+                }
+                else
+                {
+                    try
+                    {
+                        var bannerData = Convert.ToBase64String(File.ReadAllBytes(bannerPath));
+                        var payload = JsonSerializer.Serialize(new { banner = $"data:image/png;base64,{bannerData}" });
+                        var httpClient = _serviceProvider.Get<IHttpClientFactory>().CreateClient();
+                        using var request = new HttpRequestMessage(HttpMethod.Patch, "https://discord.com/api/v10/users/@me");
+                        request.Headers.Authorization = new AuthenticationHeaderValue("Bot", botToken.Trim());
+                        request.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+                        using var response = await httpClient.SendAsync(request);
+
+                        if (response.IsSuccessStatusCode)
+                            _logger.LogInformation("Applied the Requestrr long logo to the Discord bot banner.");
+                        else
+                            _logger.LogWarning("Discord rejected the Requestrr bot banner update with status {StatusCode}.", response.StatusCode);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Could not apply the Requestrr long logo to the Discord bot banner.");
+                    }
+                }
+            }
+        }
+
+        private static bool IsSelectableTextChannel(DiscordChannel channel)
+        {
+            if (channel.IsPrivate || channel.IsCategory || channel.IsThread)
+                return false;
+
+            var type = channel.Type.ToString();
+            return string.Equals(type, "Text", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(type, "News", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(type, "Forum", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool HasPermission(Permissions permissions, Permissions required)
+        {
+            return (permissions & Permissions.Administrator) == Permissions.Administrator
+                || (permissions & required) == required;
+        }
+
+        private static string BuildDiscordInviteUrl(string clientId)
+        {
+            if (string.IsNullOrWhiteSpace(clientId))
+                return null;
+
+            return $"https://discord.com/oauth2/authorize?client_id={Uri.EscapeDataString(clientId.Trim())}&permissions=522304&scope=bot%20applications.commands";
         }
 
         public ChatBot(IServiceProvider serviceProvider, ILogger<ChatBot> logger, DiscordSettingsProvider discordSettingsProvider)
@@ -253,6 +443,7 @@ namespace Requestrr.WebApi.RequestrrBot
                         _connectionStartedAt = DateTime.UtcNow;
                         _socketClosedAt = null;
                         await _client.ConnectAsync();
+                        await EnsureRequestrrBrandingAsync(_client, newSettings.BotToken);
                         _currentGuilds = new HashSet<ulong>(_client.Guilds.Keys);
                     }
                     catch (Exception ex) when (ex.InnerException is DSharpPlus.Exceptions.UnauthorizedException)

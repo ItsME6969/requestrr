@@ -26,6 +26,23 @@ export function getSettings() {
     };
 };
 
+export function getDiscordSetup() {
+    return (dispatch, getState) => {
+        const state = getState();
+
+        return fetch("../api/chatclients/discord/setup", {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'Authorization': `Bearer ${state.user.token}`
+            },
+            cache: 'no-store'
+        })
+            .then(response => response.json())
+            .then(data => data);
+    };
+};
+
 export function testSettings(settings) {
     return (dispatch, getState) => {
         const state = getState();
@@ -39,15 +56,16 @@ export function testSettings(settings) {
             },
             body: JSON.stringify({
                 "BotToken": settings.botToken,
+                "ClientId": settings.clientId,
             })
         })
             .then(data => data.json())
             .then(data => {
                 if (data.ok) {
-                    return { ok: true };
+                    return { ok: true, ...data };
                 }
 
-                return { ok: false, error: data }
+                return { ok: false, error: typeof data === "string" ? data : data.error || data }
             });
     };
 };
@@ -87,6 +105,7 @@ export function save(saveModel) {
                         chatClient: saveModel.client,
                         clientId: saveModel.clientId,
                         botToken: saveModel.botToken,
+                        botTokenConfigured: true,
                         statusMessage: saveModel.statusMessage,
                         monitoredChannels: saveModel.monitoredChannels,
                         tvShowRoles: saveModel.tvShowRoles,

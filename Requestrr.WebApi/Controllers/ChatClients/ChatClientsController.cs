@@ -39,7 +39,8 @@ namespace Requestrr.WebApi.Controllers.ChatClients
             {
                 Client = "Discord",
                 StatusMessage = _chatClientsSettings.Discord.StatusMessage,
-                BotToken = _chatClientsSettings.Discord.BotToken,
+                BotToken = null,
+                BotTokenConfigured = !string.IsNullOrWhiteSpace(_chatClientsSettings.Discord.BotToken),
                 ClientId = _chatClientsSettings.Discord.ClientId,
                 EnableRequestsThroughDirectMessages = _chatClientsSettings.Discord.EnableRequestsThroughDirectMessages,
                 TvShowRoles = _chatClientsSettings.Discord.TvShowRoles ?? Array.Empty<string>(),
@@ -55,15 +56,26 @@ namespace Requestrr.WebApi.Controllers.ChatClients
             });
         }
 
+        [HttpGet("discord/setup")]
+        public IActionResult GetDiscordSetup() => Ok(_bot.GetDiscordSetupState());
 
         [HttpPost("discord/test")]
         public async Task<IActionResult> TestDiscordSettings([FromBody] ChatClientTestSettingsModel model)
         {
             try
             {
+                var botToken = string.IsNullOrWhiteSpace(model.BotToken)
+                    ? _chatClientsSettings.Discord.BotToken
+                    : model.BotToken.Trim();
+
+                if (string.IsNullOrWhiteSpace(botToken))
+                {
+                    return BadRequest("Bot token is required");
+                }
+
                 var discord = new DiscordClient(new DiscordConfiguration
                 {
-                    Token = model.BotToken,
+                    Token = botToken,
                     TokenType = TokenType.Bot,
                     Intents = DiscordIntents.Guilds,
                     AutoReconnect = false
@@ -97,6 +109,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                 discord.SocketClosed += Closed;
 
                 await discord.ConnectAsync();
+                await _bot.EnsureRequestrrBrandingAsync(discord, botToken);
 
                 var timeoutTask = Task.Delay(TimeSpan.FromSeconds(15));
                 var completedTask = await Task.WhenAny(tcs.Task, timeoutTask);
@@ -107,6 +120,16 @@ namespace Requestrr.WebApi.Controllers.ChatClients
 
                 var message = await tcs.Task;
 
+                var currentUser = discord.CurrentUser;
+                if (!string.IsNullOrWhiteSpace(model.ClientId)
+                    && currentUser != null
+                    && !string.Equals(model.ClientId.Trim(), currentUser.Id.ToString(), StringComparison.Ordinal))
+                {
+                    await discord.DisconnectAsync();
+                    discord.Dispose();
+                    return BadRequest("The Application ID does not match the supplied bot token.");
+                }
+
                 await discord.DisconnectAsync();
                 discord.Dispose();
 
@@ -115,7 +138,13 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                     return BadRequest(message);
                 }
 
-                return Ok(new { ok = true });
+                return Ok(new
+                {
+                    ok = true,
+                    botUserId = currentUser?.Id.ToString(),
+                    botUsername = currentUser?.Username,
+                    avatarUrl = currentUser?.AvatarUrl
+                });
             }
             catch (System.Exception)
             {
@@ -156,8 +185,10 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                 return BadRequest("Invalid monitored channels channels, please make sure to enter the monitored channel ids.");
             }
 
-            _chatClientsSettings.Discord.BotToken = model.BotToken.Trim();
-            _chatClientsSettings.Discord.ClientId = model.ClientId;
+            if (!string.IsNullOrWhiteSpace(model.BotToken))
+                _chatClientsSettings.Discord.BotToken = model.BotToken.Trim();
+
+            _chatClientsSettings.Discord.ClientId = model.ClientId.Trim();
             _chatClientsSettings.Discord.StatusMessage = model.StatusMessage.Trim();
             _chatClientsSettings.Discord.TvShowRoles = (model.TvShowRoles ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
             _chatClientsSettings.Discord.MovieRoles = (model.MovieRoles ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();

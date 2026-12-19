@@ -10,8 +10,9 @@ namespace Requestrr.WebApi.Controllers.ChatClients
         [Required]
         public string ClientId { get; set; }
 
-        [Required]
         public string BotToken { get; set; }
+
+        public bool BotTokenConfigured { get; set; }
 
         public string StatusMessage { get; set; }
 
@@ -40,7 +41,9 @@ namespace Requestrr.WebApi.Controllers.ChatClients
 
     public class ChatClientTestSettingsModel
     {
-        [Required]
         public string BotToken { get; set; }
+
+        public string ClientId { get; set; }
     }
+
 }

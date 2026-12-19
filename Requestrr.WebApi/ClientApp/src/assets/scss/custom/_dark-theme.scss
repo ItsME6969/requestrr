@@ -94,7 +94,8 @@ a:hover { color: #a4eaff; }
 .navbar-vertical .navbar-collapse-header .collapse-brand img { content: url("../../img/brand/requestrr_white.svg") !important; }
 .navbar-vertical .navbar-collapse-header .collapse-close span { background: #dfe7ff; }
 .navbar-vertical .navbar-collapse .navbar-nav { background: transparent; }
-.navbar-vertical .navbar-collapse .fa-github { color: #dfe7ff !important; }
+.navbar-vertical .navbar-collapse .fa-github,
+.navbar-vertical .sidebar-footer .fa-github { color: #dfe7ff !important; }
 
 .card,
 .card.bg-secondary,

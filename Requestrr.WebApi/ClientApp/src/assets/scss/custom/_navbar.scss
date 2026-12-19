@@ -7,3 +7,19 @@
 @import "../core/navbars/navbar-search";
 @import "../core/navbars/navbar-dropdown";
 @import "../core/navbars/navbar-collapse";
+
+.sidebar-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 1.25rem 1rem;
+  background: linear-gradient(180deg, #0e172d 0%, #11142b 55%, #1b102b 100%);
+}
+
+@include media-breakpoint-up(md) {
+  .navbar-vertical.navbar-expand-md {
+    overflow-x: hidden !important;
+  }
+}
