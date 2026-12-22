@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using DSharpPlus;
 using DSharpPlus.Entities;
@@ -46,7 +45,7 @@ namespace Requestrr.WebApi.RequestrrBot
                         await ctx.CreateResponseAsync(responseType, response);
                         return;
                     }
-                    catch (HttpRequestException ex) when (attempt < maxAttempts && ex.InnerException is SocketException)
+                    catch (HttpRequestException ex) when (attempt < maxAttempts)
                     {
                         _logger.LogWarning(ex, "Transient Discord response transport failure; retrying attempt {Attempt} of {MaxAttempts}.", attempt + 1, maxAttempts);
                         await Task.Delay(TimeSpan.FromMilliseconds(150 * attempt));
@@ -223,7 +222,7 @@ namespace Requestrr.WebApi.RequestrrBot
                         await ctx.CreateResponseAsync(responseType, response);
                         return;
                     }
-                    catch (HttpRequestException ex) when (attempt < maxAttempts && ex.InnerException is SocketException)
+                    catch (HttpRequestException ex) when (attempt < maxAttempts)
                     {
                         _logger.LogWarning(ex, "Transient Discord response transport failure; retrying attempt {Attempt} of {MaxAttempts}.", attempt + 1, maxAttempts);
                         await Task.Delay(TimeSpan.FromMilliseconds(150 * attempt));

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text;
@@ -53,6 +54,7 @@ namespace Requestrr.WebApi.RequestrrBot
               MetadataReference.CreateFromFile(typeof(SlashCommandBuilder).GetTypeInfo().Assembly.Location),
               MetadataReference.CreateFromFile(typeof(Attribute).GetTypeInfo().Assembly.Location),
               MetadataReference.CreateFromFile(typeof(Task).GetTypeInfo().Assembly.Location),
+              MetadataReference.CreateFromFile(typeof(HttpRequestException).GetTypeInfo().Assembly.Location),
               MetadataReference.CreateFromFile(typeof(DiscordUser).GetTypeInfo().Assembly.Location),
               MetadataReference.CreateFromFile(typeof(IServiceProvider).GetTypeInfo().Assembly.Location),
               MetadataReference.CreateFromFile(typeof(ILogger).GetTypeInfo().Assembly.Location),
@@ -90,7 +92,10 @@ namespace Requestrr.WebApi.RequestrrBot
                 foreach (Diagnostic codeIssue in compilationResult.Diagnostics)
                 {
                     string issue = $"ID: {codeIssue.Id}, Message: {codeIssue.GetMessage()}, Location: {codeIssue.Location.GetLineSpan()},Severity: {codeIssue.Severity}";
-                    logger.LogError("Failed to build SlashCommands assembly: " + issue);
+                    if (codeIssue.Severity == DiagnosticSeverity.Error)
+                        logger.LogError("Failed to build SlashCommands assembly: " + issue);
+                    else
+                        logger.LogWarning("SlashCommands assembly diagnostic: " + issue);
                 }
             }
 
