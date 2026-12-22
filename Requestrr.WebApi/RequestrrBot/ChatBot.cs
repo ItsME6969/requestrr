@@ -558,7 +558,10 @@ namespace Requestrr.WebApi.RequestrrBot
             _socketClosedAt = DateTime.UtcNow;
             _gatewayReady = false;
             _recovering = true;
-            _logger.LogWarning("Discord socket closed (code: {Code}): {Message}", args.CloseCode, args.CloseMessage);
+            // DSharpPlus reconnects automatically for transient gateway closes. These
+            // events are therefore not failures by themselves; the health watchdog
+            // reports a warning only when the reconnect does not recover in time.
+            _logger.LogDebug("Discord socket closed (code: {Code}): {Message}; waiting for automatic reconnect.", args.CloseCode, args.CloseMessage);
             return Task.CompletedTask;
         }
 

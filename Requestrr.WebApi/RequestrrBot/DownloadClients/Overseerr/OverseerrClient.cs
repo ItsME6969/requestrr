@@ -1023,7 +1023,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             {
                 TheMovieDbId = jsonMedia.Id.ToString(),
                 Title = jsonMedia.Title,
-                Available = mediaStatus == MediaStatus.AVAILABLE,
+                Available = mediaStatus == MediaStatus.AVAILABLE || mediaStatus == MediaStatus.PARTIALLY_AVAILABLE,
                 Quality = string.Empty,
                 Requested = mediaStatus == MediaStatus.PENDING
                     || mediaStatus == MediaStatus.PROCESSING
