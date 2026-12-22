@@ -46,6 +46,8 @@ Open a command prompt/terminal and then use the following command create and sta
       --name requestrr \
       -p 4545:4545 \
       -v path to config:/config \
+      --dns 1.1.1.1 \
+      --dns 8.8.8.8 \
       --restart=unless-stopped \
       ghcr.io/itsme6969/requestrr:latest
 ```
@@ -66,6 +68,8 @@ docker run -d \
   --name requestrr \
   -p 4545:4545 \
   -v /opt/Requestrr/config:/config \
+  --dns 1.1.1.1 \
+  --dns 8.8.8.8 \
   --restart=unless-stopped \
   ghcr.io/itsme6969/requestrr:latest
 ```
