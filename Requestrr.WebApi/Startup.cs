@@ -36,6 +36,7 @@ using Requestrr.WebApi.RequestrrBot.Music;
 using Requestrr.WebApi.RequestrrBot.History;
 using Requestrr.WebApi.Logging;
 using Newtonsoft.Json.Linq;
+using Requestrr.WebApi.Storage;
 
 namespace Requestrr.WebApi
 {
@@ -130,6 +131,7 @@ namespace Requestrr.WebApi
             services.AddSingleton<OverseerrSettingsProvider>();
             services.AddSingleton<OverseerrUserMappingStore>();
             services.AddSingleton<LogStore>();
+            services.AddHostedService<SqliteMaintenanceService>();
             services.AddSingleton<ILoggerProvider, PersistentLogProvider>();
             services.AddHostedService<OverseerrUserSyncService>();
             services.AddSingleton<BotClientSettingsProvider>();

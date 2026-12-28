@@ -77,10 +77,37 @@ CREATE TABLE IF NOT EXISTS OverseerrUserMappings (
     UpdatedAt TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS IX_OverseerrUserMappings_UserId ON OverseerrUserMappings (UserId);
+CREATE TABLE IF NOT EXISTS Maintenance (
+    Name TEXT PRIMARY KEY,
+    LastRunUtcTicks INTEGER NOT NULL
+);
 ";
                 command.ExecuteNonQuery();
                 _initialized = true;
             }
+        }
+
+        public static bool OptimizeIfDue(TimeSpan interval)
+        {
+            using var connection = OpenConnection();
+            using var read = connection.CreateCommand();
+            read.CommandText = "SELECT LastRunUtcTicks FROM Maintenance WHERE Name = 'sqlite-optimize'";
+            var lastValue = read.ExecuteScalar();
+            if (lastValue != null && lastValue != DBNull.Value &&
+                DateTime.UtcNow - new DateTime(Convert.ToInt64(lastValue), DateTimeKind.Utc) < interval)
+                return false;
+
+            using var optimize = connection.CreateCommand();
+            optimize.CommandText = "PRAGMA optimize";
+            optimize.ExecuteNonQuery();
+
+            using var update = connection.CreateCommand();
+            update.CommandText = @"INSERT INTO Maintenance (Name, LastRunUtcTicks)
+                VALUES ('sqlite-optimize', $lastRun)
+                ON CONFLICT(Name) DO UPDATE SET LastRunUtcTicks = excluded.LastRunUtcTicks";
+            update.Parameters.AddWithValue("$lastRun", DateTime.UtcNow.Ticks);
+            update.ExecuteNonQuery();
+            return true;
         }
     }
 }
