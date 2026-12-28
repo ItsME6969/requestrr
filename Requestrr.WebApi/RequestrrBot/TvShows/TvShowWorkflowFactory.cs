@@ -74,6 +74,26 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
                                                 settings.TvShowDownloadClient.ToString(),
                                                 GetApplicationBaseUrl(settings));
         }
+
+        public TvShowRequestingWorkflow CreateRequestingWorkflow(string userId, string username, string avatarUrl, int categoryId, ITvShowUserInterface userInterface)
+        {
+            var settings = _settingsProvider.Provide();
+            var searcher = GetTvShowClient<ITvShowSearcher>(settings);
+            return new TvShowRequestingWorkflow(new TvShowUserRequester(userId, username, avatarUrl), categoryId,
+                searcher, GetTvShowClient<ITvShowRequester>(settings), userInterface,
+                CreateMovieNotificationWorkflow(userInterface, settings, searcher), _tvShowsSettingsProvider.Provide(),
+                _historyRepository, settings.TvShowDownloadClient.ToString(), GetApplicationBaseUrl(settings));
+        }
+
+        public int GetDefaultRequestCategoryId()
+        {
+            var settings = _settingsProvider.Provide();
+            if (settings.TvShowDownloadClient == DownloadClient.Sonarr)
+                return new SonarrSettingsProvider().Provide().Categories.FirstOrDefault()?.Id ?? 99999;
+            if (settings.TvShowDownloadClient == DownloadClient.Overseerr)
+                return new OverseerrSettingsProvider().Provide().TvShows.Categories.FirstOrDefault()?.Id ?? 99999;
+            return 99999;
+        }
         
         
         public TvShowIssueWorkflow CreateIssueWorkflow(DiscordInteraction interaction, int categoryId)
@@ -135,6 +155,14 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
                 movieNotificationWorkflow = new TvShowNotificationWorkflow(_notificationsRepository, userInterface, tvShowSearcher, settings.AutomaticallyNotifyRequesters);
             }
 
+            return movieNotificationWorkflow;
+        }
+
+        private ITvShowNotificationWorkflow CreateMovieNotificationWorkflow(ITvShowUserInterface userInterface, DiscordSettings settings, ITvShowSearcher tvShowSearcher)
+        {
+            ITvShowNotificationWorkflow movieNotificationWorkflow = new DisabledTvShowNotificationWorkflow(userInterface);
+            if (settings.NotificationMode != NotificationMode.Disabled)
+                movieNotificationWorkflow = new TvShowNotificationWorkflow(_notificationsRepository, userInterface, tvShowSearcher, settings.AutomaticallyNotifyRequesters);
             return movieNotificationWorkflow;
         }
 

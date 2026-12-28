@@ -371,6 +371,7 @@ namespace Requestrr.WebApi.RequestrrBot
             {
                 await _client.DisconnectAsync();
                 _client.Ready -= Connected;
+                _client.MessageCreated -= DiscordMessageCreatedHandler;
                 _client.InteractionCreated -= OnInteractionCreated;
                 _client.ComponentInteractionCreated -= DiscordComponentInteractionCreatedHandler;
                 _client.ModalSubmitted -= DiscordModalSubmittedHandler;
@@ -403,9 +404,9 @@ namespace Requestrr.WebApi.RequestrrBot
                         TokenType = TokenType.Bot,
                         AutoReconnect = true,
                         MinimumLogLevel = LogLevel.Warning,
-                        // Request only the gateway intent required for guild commands and interactions.
-                        // Requesting every privileged intent can trigger DSharpPlus gateway disconnects.
-                        Intents = DiscordIntents.Guilds,
+                        // DM message content is delivered without the privileged MessageContents intent.
+                        // Do not request MessageContents unless it has been enabled in the Discord developer portal.
+                        Intents = DiscordIntents.Guilds | DiscordIntents.DirectMessages,
                         ReconnectIndefinitely = true
                     };
 
@@ -426,6 +427,7 @@ namespace Requestrr.WebApi.RequestrrBot
                     _slashCommands.SlashCommandErrored += SlashCommandErrorHandler;
 
                     _client.Ready += Connected;
+                    _client.MessageCreated += DiscordMessageCreatedHandler;
                     _client.InteractionCreated += OnInteractionCreated;
                     _client.ComponentInteractionCreated += DiscordComponentInteractionCreatedHandler;
                     _client.ModalSubmitted += DiscordModalSubmittedHandler;
@@ -535,6 +537,90 @@ namespace Requestrr.WebApi.RequestrrBot
             return Task.CompletedTask;
         }
 
+        private async Task DiscordMessageCreatedHandler(DiscordClient client, MessageCreateEventArgs args)
+        {
+            if (client != _client || args.Author == null || args.Author.IsBot || args.Channel == null || !args.Channel.IsPrivate)
+                return;
+
+            try
+            {
+                var settings = _discordSettingsProvider.Provide();
+                if (!settings.EnableRequestsThroughDirectMessages)
+                {
+                    await args.Channel.SendMessageAsync("Requests through direct messages are currently disabled.");
+                    return;
+                }
+
+                if (!DiscordDmCommandParser.TryParse(args.Message?.Content, out var command))
+                    return;
+
+                _logger.LogInformation("Received Discord DM command {CommandType} from {DiscordUserId} ({DiscordUsername}).", command.Type, args.Author.Id, args.Author.Username);
+
+                if (command.Type == DiscordDmCommandType.Ping)
+                {
+                    await args.Channel.SendMessageAsync(Language.Current.DiscordCommandPingResponse);
+                    return;
+                }
+
+                if (command.Type == DiscordDmCommandType.Help)
+                {
+                    await args.Channel.SendMessageAsync("DM commands:\n`/request movie <title>`\n`/request tv <title>`\n`/request music <artist>`\n`/ping`");
+                    return;
+                }
+
+                if (command.Type == DiscordDmCommandType.Movie && settings.MovieDownloadClient == DownloadClient.Disabled)
+                {
+                    await args.Channel.SendMessageAsync("Movie requests are currently disabled.");
+                    return;
+                }
+                if (command.Type == DiscordDmCommandType.Tv && settings.TvShowDownloadClient == DownloadClient.Disabled)
+                {
+                    await args.Channel.SendMessageAsync("TV show requests are currently disabled.");
+                    return;
+                }
+                if (command.Type == DiscordDmCommandType.Music && settings.MusicDownloadClient == DownloadClient.Disabled)
+                {
+                    await args.Channel.SendMessageAsync("Music requests are currently disabled.");
+                    return;
+                }
+
+                if (command.Type is DiscordDmCommandType.Movie or DiscordDmCommandType.Tv or DiscordDmCommandType.Music)
+                {
+                    if (string.IsNullOrWhiteSpace(command.Query))
+                    {
+                        await args.Channel.SendMessageAsync($"Please include a title, for example `/request {command.Type.ToString().ToLowerInvariant()} The Matrix`.");
+                        return;
+                    }
+
+                    var userId = args.Author.Id.ToString();
+                    var username = args.Author.Username;
+                    var avatarUrl = args.Author.AvatarUrl;
+
+                    if (command.Type == DiscordDmCommandType.Movie)
+                    {
+                        var userInterface = new DiscordDmMovieUserInterface(args.Channel, args.Author.Id);
+                        await _movieWorkflowFactory.CreateRequestingWorkflow(userId, username, avatarUrl, _movieWorkflowFactory.GetDefaultRequestCategoryId(), userInterface).SearchMovieAsync(command.Query);
+                    }
+                    else if (command.Type == DiscordDmCommandType.Tv)
+                    {
+                        var userInterface = new DiscordDmTvShowUserInterface(args.Channel, args.Author.Id);
+                        await _tvShowWorkflowFactory.CreateRequestingWorkflow(userId, username, avatarUrl, _tvShowWorkflowFactory.GetDefaultRequestCategoryId(), userInterface).SearchTvShowAsync(command.Query);
+                    }
+                    else
+                    {
+                        var userInterface = new DiscordDmMusicUserInterface(args.Channel, args.Author.Id);
+                        await _musicWorkflowFactory.CreateRequestingWorkflow(userId, username, avatarUrl, _musicWorkflowFactory.GetDefaultRequestCategoryId(), userInterface).SearchMusicForArtistAsync(command.Query);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error while handling Discord DM from {DiscordUserId}.", args.Author?.Id);
+                try { await args.Channel.SendMessageAsync("I could not complete that request. Check the Requestrr logs for details."); }
+                catch (Exception sendException) { _logger.LogError(sendException, "Could not send Discord DM error response."); }
+            }
+        }
+
         private Task Heartbeat(DiscordClient client, HeartbeatEventArgs args)
         {
             if (client != _client) return Task.CompletedTask;
@@ -573,7 +659,7 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private Task OnClientError(DiscordClient client, ClientErrorEventArgs args)
         {
-            _logger.LogError("Discord client error: {Error}", args);
+            _logger.LogError(args.Exception, "Discord client error: {Error}", args);
             return Task.CompletedTask;
         }
 
@@ -780,7 +866,7 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private async Task ProcessPaginationInteractionAsync(ComponentInteractionCreateEventArgs e, string paginationKey)
         {
-            if (!await TryDisablePaginationButtonsAsync(e))
+            if (!await TryDeferComponentInteractionAsync(e))
             {
                 ActivePaginationInteractions.TryRemove(paginationKey, out _);
                 return;
@@ -915,9 +1001,8 @@ namespace Requestrr.WebApi.RequestrrBot
                     builder.AddComponents(buttonRow);
                 }
 
-                await e.Interaction.CreateResponseAsync(
-                    InteractionResponseType.UpdateMessage,
-                    new DiscordInteractionResponseBuilder().AddComponents(builder.Components));
+                await e.Interaction.EditOriginalResponseAsync(
+                    new DiscordWebhookBuilder().AddComponents(builder.Components));
 
                 return true;
             }

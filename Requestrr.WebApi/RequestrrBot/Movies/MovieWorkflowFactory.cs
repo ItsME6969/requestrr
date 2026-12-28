@@ -65,6 +65,25 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
                                                 GetApplicationBaseUrl(settings));
         }
 
+        public MovieRequestingWorkflow CreateRequestingWorkflow(string userId, string username, string avatarUrl, int categoryId, IMovieUserInterface userInterface)
+        {
+            var settings = _settingsProvider.Provide();
+            return new MovieRequestingWorkflow(new MovieUserRequester(userId, username, avatarUrl), categoryId,
+                GetMovieClient<IMovieSearcher>(settings), GetMovieClient<IMovieRequester>(settings), userInterface,
+                CreateMovieNotificationWorkflow(userInterface, settings), _historyRepository,
+                settings.MovieDownloadClient.ToString(), GetApplicationBaseUrl(settings));
+        }
+
+        public int GetDefaultRequestCategoryId()
+        {
+            var settings = _settingsProvider.Provide();
+            if (settings.MovieDownloadClient == DownloadClient.Radarr)
+                return new RadarrSettingsProvider().Provide().Categories.FirstOrDefault()?.Id ?? 99999;
+            if (settings.MovieDownloadClient == DownloadClient.Overseerr)
+                return new OverseerrSettingsProvider().Provide().Movies.Categories.FirstOrDefault()?.Id ?? 99999;
+            return 99999;
+        }
+
 
         /// <summary>
         /// This handles creating a issue for a movie
@@ -125,6 +144,14 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
                 movieNotificationWorkflow = new MovieNotificationWorkflow(_notificationsRepository, userInterface, GetMovieClient<IMovieSearcher>(settings), settings.AutomaticallyNotifyRequesters);
             }
 
+            return movieNotificationWorkflow;
+        }
+
+        private IMovieNotificationWorkflow CreateMovieNotificationWorkflow(IMovieUserInterface userInterface, DiscordSettings settings)
+        {
+            IMovieNotificationWorkflow movieNotificationWorkflow = new DisabledMovieNotificationWorkflow(userInterface);
+            if (settings.NotificationMode != NotificationMode.Disabled)
+                movieNotificationWorkflow = new MovieNotificationWorkflow(_notificationsRepository, userInterface, GetMovieClient<IMovieSearcher>(settings), settings.AutomaticallyNotifyRequesters);
             return movieNotificationWorkflow;
         }
 

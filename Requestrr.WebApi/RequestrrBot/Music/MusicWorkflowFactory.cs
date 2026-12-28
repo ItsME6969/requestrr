@@ -61,6 +61,19 @@ namespace Requestrr.WebApi.RequestrrBot.Music
                 );
         }
 
+        public MusicRequestingWorkflow CreateRequestingWorkflow(string userId, string username, string avatarUrl, int categoryId, IMusicUserInterface userInterface)
+        {
+            DiscordSettings settings = _settingsProvider.Provide();
+            return new MusicRequestingWorkflow(new MusicUserRequester(userId, username, avatarUrl), categoryId,
+                GetMusicClient<IMusicSearcher>(settings), GetMusicClient<IMusicRequester>(settings), userInterface,
+                CreateMusicNotificationWorkflow(userInterface, settings), _historyRepository, settings.MusicDownloadClient.ToString());
+        }
+
+        public int GetDefaultRequestCategoryId()
+        {
+            return new LidarrSettingsProvider().Provider().Categories.FirstOrDefault()?.Id ?? 99999;
+        }
+
 
 
         public IMusicNotificationWorkflow CreateNotificationWorkflow(DiscordInteraction interaction)
@@ -95,6 +108,14 @@ namespace Requestrr.WebApi.RequestrrBot.Music
             if (settings.NotificationMode != NotificationMode.Disabled)
                 musicNotificationWorkflow = new MusicNotificationWorkflow(_notificationsRepository, userInterface, GetMusicClient<IMusicSearcher>(settings), settings.AutomaticallyNotifyRequesters);
 
+            return musicNotificationWorkflow;
+        }
+
+        private IMusicNotificationWorkflow CreateMusicNotificationWorkflow(IMusicUserInterface userInterface, DiscordSettings settings)
+        {
+            IMusicNotificationWorkflow musicNotificationWorkflow = new DisabledMusicNotificationWorkflow(userInterface);
+            if (settings.NotificationMode != NotificationMode.Disabled)
+                musicNotificationWorkflow = new MusicNotificationWorkflow(_notificationsRepository, userInterface, GetMusicClient<IMusicSearcher>(settings), settings.AutomaticallyNotifyRequesters);
             return musicNotificationWorkflow;
         }
 
