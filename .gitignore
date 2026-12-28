@@ -2,8 +2,11 @@
 .DS_Store
 
 Requestrr.WebApi/config/notifications.json
+Requestrr.WebApi/config/overseerr-discord-users.json
 
 Requestrr.WebApi/config/settings.json
+Requestrr.WebApi/config/requestrr.db
+Requestrr.WebApi/config/*.legacy
 
 .idea
 Requestrr.WebApi/MakeReleaseBuilds

@@ -23,6 +23,7 @@ function History() {
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [cursor, setCursor] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadMoreRef = useRef(null);
   const token = useSelector(state => state.user.token);
@@ -41,6 +42,7 @@ function History() {
   useEffect(() => {
     setEntries([]);
     setHasMore(false);
+    setCursor(null);
     setLoadingMore(true);
     fetch(`../api/history?skip=0&take=${pageSize}`, {
       headers: {
@@ -52,6 +54,7 @@ function History() {
       .then(data => {
         setEntries(data.entries || []);
         setHasMore(Boolean(data.hasMore));
+        setCursor(data.nextCursor || null);
       })
       .catch(() => setError("Unable to load request history."))
       .finally(() => setLoadingMore(false));
@@ -65,7 +68,10 @@ function History() {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setLoadingMore(true);
-        fetch(`../api/history?skip=${entries.length}&take=${pageSize}`, {
+        const cursorQuery = cursor
+          ? `beforeTicks=${cursor.beforeTicks}&beforeId=${cursor.beforeId}`
+          : `skip=${entries.length}`;
+        fetch(`../api/history?${cursorQuery}&take=${pageSize}`, {
           headers: {
             Accept: "application/json",
             Authorization: `Bearer ${token}`
@@ -75,6 +81,7 @@ function History() {
           .then(data => {
             setEntries(current => [...current, ...(data.entries || [])]);
             setHasMore(Boolean(data.hasMore));
+            setCursor(data.nextCursor || null);
           })
           .catch(() => setError("Unable to load more request history."))
           .finally(() => setLoadingMore(false));
@@ -83,7 +90,7 @@ function History() {
 
     observer.observe(loadMoreRef.current);
     return () => observer.disconnect();
-  }, [entries.length, hasMore, loadingMore, token]);
+  }, [entries.length, cursor, hasMore, loadingMore, token]);
 
   const deleteHistory = () => {
     setConfirmOpen(true);

@@ -30,11 +30,27 @@ namespace Requestrr.WebApi.Logging
 
         public IDisposable BeginScope<TState>(TState state) => NullScope.Instance;
 
-        public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None;
+        private bool ShouldPersist(LogLevel logLevel)
+        {
+            if (logLevel == LogLevel.None || logLevel == LogLevel.Trace || logLevel == LogLevel.Debug)
+                return false;
+
+            // ASP.NET Core emits high-volume informational lifecycle events
+            // for every page navigation and request. Keep warnings/errors,
+            // while retaining HttpClient events for external-service calls.
+            if (logLevel < LogLevel.Warning &&
+                (_categoryName.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal) ||
+                 _categoryName.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)))
+                return false;
+
+            return true;
+        }
+
+        public bool IsEnabled(LogLevel logLevel) => ShouldPersist(logLevel);
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
         {
-            if (!IsEnabled(logLevel) || formatter == null)
+            if (!IsEnabled(logLevel) || !ShouldPersist(logLevel) || formatter == null)
                 return;
 
             try

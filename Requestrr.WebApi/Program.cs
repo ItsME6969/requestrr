@@ -190,26 +190,16 @@ namespace Requestrr.WebApi
 
             try
             {
-                if (!File.Exists(SettingsFile.FilePath))
-                {
-                    File.WriteAllText(SettingsFile.FilePath, File.ReadAllText(CombindPath("SettingsTemplate.json")).Replace("[PRIVATEKEY]", Guid.NewGuid().ToString()));
-                }
-                else
-                {
-                    SettingsFileUpgrader.Upgrade(SettingsFile.FilePath);
-                }
+                SettingsFile.Initialize(CombindPath("SettingsTemplate.json"));
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write to config folder: {ex.Message}");
-                throw new Exception($"No config file to load and cannot create one.  Bot cannot start.");
+                Console.WriteLine($"Failed to initialize SQLite config: {ex.Message}");
+                throw new Exception($"No config database could be initialized. Bot cannot start.");
             }
 
 
-            if (!File.Exists(NotificationsFile.FilePath))
-            {
-                File.WriteAllText(NotificationsFile.FilePath, File.ReadAllText(CombindPath("NotificationsTemplate.json")));
-            }
+            NotificationsFile.Initialize(CombindPath("NotificationsTemplate.json"));
         }
 
 
@@ -232,6 +222,13 @@ namespace Requestrr.WebApi
 
         public static IHostBuilder CreateHostBuilder(string[] args) =>
             Host.CreateDefaultBuilder(args)
+                .ConfigureLogging(logging =>
+                {
+                    logging.SetMinimumLevel(LogLevel.Information);
+                    logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+                    logging.AddFilter("Microsoft.Extensions", LogLevel.Warning);
+                    logging.AddFilter("Microsoft.Hosting", LogLevel.Warning);
+                })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
                     webBuilder.UseStartup<Startup>()
@@ -242,7 +239,6 @@ namespace Requestrr.WebApi
                     .UseUrls($"http://*:{Port}")
                     .ConfigureAppConfiguration((hostingContext, config) =>
                     {
-                        config.AddJsonFile(SettingsFile.FilePath, optional: false, reloadOnChange: true);
                     });
                 });
     }

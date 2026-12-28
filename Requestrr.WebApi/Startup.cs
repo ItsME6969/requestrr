@@ -35,6 +35,7 @@ using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.Music;
 using Requestrr.WebApi.RequestrrBot.History;
 using Requestrr.WebApi.Logging;
+using Newtonsoft.Json.Linq;
 
 namespace Requestrr.WebApi
 {
@@ -76,8 +77,9 @@ namespace Requestrr.WebApi
                 configuration.RootPath = Program.CombindPath("ClientApp/build");
             });
 
-            var authenticationSettings = Configuration.GetSection("Authentication");
-            var applicationSettings = Configuration.Get<ApplicationSettings>();
+            var settings = (JObject)SettingsFile.Read();
+            var authenticationSettings = settings["Authentication"].ToObject<AuthenticationSettings>();
+            var applicationSettings = settings.ToObject<ApplicationSettings>();
 
             if (applicationSettings.DisableAuthentication)
             {
@@ -111,7 +113,7 @@ namespace Requestrr.WebApi
                             ValidateIssuerSigningKey = true,
                             ValidIssuer = "Requestrr",
                             ValidAudience = "Requestrr",
-                            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(authenticationSettings.GetValue<string>("PrivateKey"))),
+                            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(authenticationSettings.PrivateKey)),
                         };
                     });
             }

@@ -1,21 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Channels;
+using Microsoft.Data.Sqlite;
 using Requestrr.WebApi.RequestrrBot;
+using Requestrr.WebApi.Storage;
 
 namespace Requestrr.WebApi.Logging
 {
     public sealed class LogStore
     {
         public const int MaximumEntries = 25000;
-
         private readonly object _lock = new object();
-        private readonly List<LogEntry> _entries = new List<LogEntry>();
         private readonly Dictionary<Guid, Channel<LogSocketMessage>> _subscribers = new Dictionary<Guid, Channel<LogSocketMessage>>();
         private readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
         private readonly string _filePath;
@@ -24,28 +22,23 @@ namespace Requestrr.WebApi.Logging
         {
             Directory.CreateDirectory(SettingsFile.SettingsFolder);
             _filePath = Path.Combine(SettingsFile.SettingsFolder, "requestrr-logs.jsonl");
-            Load();
+            MigrateJsonIfNeeded();
         }
 
         public void Add(LogEntry entry)
         {
             lock (_lock)
             {
-                _entries.Add(entry);
-                if (_entries.Count > MaximumEntries)
-                {
-                    _entries.RemoveRange(0, _entries.Count - MaximumEntries);
-                    RewriteFile();
-                }
-                else
-                {
-                    AppendToFile(entry);
-                }
-
+                using var connection = SqliteStore.OpenConnection();
+                using var command = connection.CreateCommand();
+                command.CommandText = @"INSERT OR REPLACE INTO Logs
+                    (Id, TimestampTicks, Level, Category, EventId, Message, Exception)
+                    VALUES ($id, $timestamp, $level, $category, $eventId, $message, $exception)";
+                AddParameters(command, entry);
+                command.ExecuteNonQuery();
+                Trim(connection);
                 foreach (var subscriber in _subscribers.Values)
-                {
                     subscriber.Writer.TryWrite(LogSocketMessage.EntryMessage(entry));
-                }
             }
         }
 
@@ -53,16 +46,32 @@ namespace Requestrr.WebApi.Logging
         {
             lock (_lock)
             {
-                var filtered = _entries
-                    .Where(x => string.IsNullOrWhiteSpace(level) || string.Equals(x.Level, level, StringComparison.OrdinalIgnoreCase))
-                    .Where(x => string.IsNullOrWhiteSpace(category) || x.Category.IndexOf(category, StringComparison.OrdinalIgnoreCase) >= 0)
-                    .Where(x => string.IsNullOrWhiteSpace(search) || x.Message.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 || (x.Exception?.IndexOf(search, StringComparison.OrdinalIgnoreCase) ?? -1) >= 0)
-                    .Where(x => !from.HasValue || x.Timestamp >= from.Value.ToUniversalTime())
-                    .Where(x => !to.HasValue || x.Timestamp <= to.Value.ToUniversalTime())
-                    .OrderByDescending(x => x.Timestamp)
-                    .ToList();
+                using var connection = SqliteStore.OpenConnection();
+                using var count = connection.CreateCommand();
+                count.CommandText = @"SELECT COUNT(*) FROM Logs WHERE
+                    ($level IS NULL OR lower(Level) = lower($level)) AND
+                    ($category IS NULL OR instr(lower(Category), lower($category)) > 0) AND
+                    ($search IS NULL OR instr(lower(Message), lower($search)) > 0 OR instr(lower(coalesce(Exception, '')), lower($search)) > 0) AND
+                    ($from IS NULL OR TimestampTicks >= $from) AND ($to IS NULL OR TimestampTicks <= $to)";
+                AddFilterParameters(count, level, category, search, from, to);
+                var total = Convert.ToInt32(count.ExecuteScalar());
 
-                return new LogPage(filtered.Skip(skip).Take(take).ToList(), filtered.Count);
+                using var command = connection.CreateCommand();
+                command.CommandText = @"SELECT Id, TimestampTicks, Level, Category, EventId, Message, Exception
+                    FROM Logs WHERE
+                    ($level IS NULL OR lower(Level) = lower($level)) AND
+                    ($category IS NULL OR instr(lower(Category), lower($category)) > 0) AND
+                    ($search IS NULL OR instr(lower(Message), lower($search)) > 0 OR instr(lower(coalesce(Exception, '')), lower($search)) > 0) AND
+                    ($from IS NULL OR TimestampTicks >= $from) AND ($to IS NULL OR TimestampTicks <= $to)
+                    ORDER BY TimestampTicks DESC LIMIT $take OFFSET $skip";
+                AddFilterParameters(command, level, category, search, from, to);
+                command.Parameters.AddWithValue("$take", Math.Max(0, take));
+                command.Parameters.AddWithValue("$skip", Math.Max(0, skip));
+                var entries = new List<LogEntry>();
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                    entries.Add(new LogEntry { Id = reader.GetString(0), Timestamp = new DateTime(reader.GetInt64(1), DateTimeKind.Utc), Level = reader.GetString(2), Category = reader.GetString(3), EventId = reader.GetInt32(4), Message = reader.GetString(5), Exception = reader.IsDBNull(6) ? null : reader.GetString(6) });
+                return new LogPage(entries, total);
             }
         }
 
@@ -70,88 +79,90 @@ namespace Requestrr.WebApi.Logging
         {
             lock (_lock)
             {
-                _entries.Clear();
-                File.WriteAllText(_filePath, string.Empty, Encoding.UTF8);
+                using var connection = SqliteStore.OpenConnection();
+                using var command = connection.CreateCommand();
+                command.CommandText = "DELETE FROM Logs";
+                command.ExecuteNonQuery();
                 foreach (var subscriber in _subscribers.Values)
-                {
                     subscriber.Writer.TryWrite(LogSocketMessage.ClearedMessage());
-                }
             }
         }
 
         public LogSubscription Subscribe()
         {
-            var channel = Channel.CreateBounded<LogSocketMessage>(new BoundedChannelOptions(256)
-            {
-                FullMode = BoundedChannelFullMode.DropOldest,
-                SingleReader = true,
-                SingleWriter = false
-            });
+            var channel = Channel.CreateBounded<LogSocketMessage>(new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true, SingleWriter = false });
             var id = Guid.NewGuid();
-            lock (_lock)
-            {
-                _subscribers[id] = channel;
-            }
-
+            lock (_lock) _subscribers[id] = channel;
             return new LogSubscription(channel.Reader, () =>
             {
-                lock (_lock)
-                {
-                    if (_subscribers.Remove(id))
-                    {
-                        channel.Writer.TryComplete();
-                    }
-                }
+                lock (_lock) if (_subscribers.Remove(id)) channel.Writer.TryComplete();
             });
         }
 
-        private void Load()
+        private void MigrateJsonIfNeeded()
         {
-            if (!File.Exists(_filePath))
-                return;
-
+            if (!File.Exists(_filePath)) return;
+            using var connection = SqliteStore.OpenConnection();
+            using var count = connection.CreateCommand();
+            count.CommandText = "SELECT COUNT(*) FROM Logs";
+            if (Convert.ToInt32(count.ExecuteScalar()) > 0) return;
+            using var transaction = connection.BeginTransaction();
             foreach (var line in File.ReadLines(_filePath))
             {
                 try
                 {
                     var entry = JsonSerializer.Deserialize<LogEntry>(line, _jsonOptions);
-                    if (entry != null)
-                        _entries.Add(entry);
+                    if (entry == null) continue;
+                    using var command = connection.CreateCommand();
+                    command.Transaction = transaction;
+                    command.CommandText = @"INSERT OR REPLACE INTO Logs (Id, TimestampTicks, Level, Category, EventId, Message, Exception)
+                        VALUES ($id, $timestamp, $level, $category, $eventId, $message, $exception)";
+                    AddParameters(command, entry);
+                    command.ExecuteNonQuery();
                 }
-                catch (JsonException)
-                {
-                    // Ignore a truncated or malformed line so one bad log does not prevent startup.
-                }
+                catch (JsonException) { }
             }
-
-            if (_entries.Count > MaximumEntries)
-            {
-                _entries.RemoveRange(0, _entries.Count - MaximumEntries);
-                RewriteFile();
-            }
+            transaction.Commit();
+            Trim(connection);
+            File.Move(_filePath, _filePath + ".legacy", true);
         }
 
-        private void AppendToFile(LogEntry entry)
+        private static void Trim(SqliteConnection connection)
         {
-            File.AppendAllText(_filePath, JsonSerializer.Serialize(entry, _jsonOptions) + Environment.NewLine, Encoding.UTF8);
+            using var count = connection.CreateCommand();
+            count.CommandText = "SELECT COUNT(*) FROM Logs";
+            var total = Convert.ToInt32(count.ExecuteScalar());
+            if (total <= MaximumEntries) return;
+            using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM Logs WHERE Id IN (SELECT Id FROM Logs ORDER BY TimestampTicks ASC LIMIT $remove)";
+            command.Parameters.AddWithValue("$remove", total - MaximumEntries);
+            command.ExecuteNonQuery();
         }
 
-        private void RewriteFile()
+        private static void AddParameters(SqliteCommand command, LogEntry entry)
         {
-            var temporaryPath = _filePath + ".tmp";
-            File.WriteAllLines(temporaryPath, _entries.Select(x => JsonSerializer.Serialize(x, _jsonOptions)), Encoding.UTF8);
-            File.Move(temporaryPath, _filePath, true);
+            command.Parameters.AddWithValue("$id", entry.Id);
+            command.Parameters.AddWithValue("$timestamp", entry.Timestamp.ToUniversalTime().Ticks);
+            command.Parameters.AddWithValue("$level", entry.Level ?? string.Empty);
+            command.Parameters.AddWithValue("$category", entry.Category ?? string.Empty);
+            command.Parameters.AddWithValue("$eventId", entry.EventId);
+            command.Parameters.AddWithValue("$message", entry.Message ?? string.Empty);
+            command.Parameters.AddWithValue("$exception", (object)entry.Exception ?? DBNull.Value);
+        }
+
+        private static void AddFilterParameters(SqliteCommand command, string level, string category, string search, DateTime? from, DateTime? to)
+        {
+            command.Parameters.AddWithValue("$level", (object)level ?? DBNull.Value);
+            command.Parameters.AddWithValue("$category", (object)category ?? DBNull.Value);
+            command.Parameters.AddWithValue("$search", (object)search ?? DBNull.Value);
+            command.Parameters.AddWithValue("$from", (object)(from.HasValue ? from.Value.ToUniversalTime().Ticks : (long?)null) ?? DBNull.Value);
+            command.Parameters.AddWithValue("$to", (object)(to.HasValue ? to.Value.ToUniversalTime().Ticks : (long?)null) ?? DBNull.Value);
         }
     }
 
     public sealed class LogPage
     {
-        public LogPage(IReadOnlyList<LogEntry> entries, int total)
-        {
-            Entries = entries;
-            Total = total;
-        }
-
+        public LogPage(IReadOnlyList<LogEntry> entries, int total) { Entries = entries; Total = total; }
         public IReadOnlyList<LogEntry> Entries { get; }
         public int Total { get; }
     }
@@ -159,15 +170,8 @@ namespace Requestrr.WebApi.Logging
     public sealed class LogSubscription : IDisposable
     {
         private readonly Action _dispose;
-
-        public LogSubscription(ChannelReader<LogSocketMessage> reader, Action dispose)
-        {
-            Reader = reader;
-            _dispose = dispose;
-        }
-
+        public LogSubscription(ChannelReader<LogSocketMessage> reader, Action dispose) { Reader = reader; _dispose = dispose; }
         public ChannelReader<LogSocketMessage> Reader { get; }
-
         public void Dispose() => _dispose();
     }
 
@@ -175,7 +179,6 @@ namespace Requestrr.WebApi.Logging
     {
         public string Type { get; set; } = string.Empty;
         public LogEntry Entry { get; set; }
-
         public static LogSocketMessage EntryMessage(LogEntry entry) => new LogSocketMessage { Type = "entry", Entry = entry };
         public static LogSocketMessage ClearedMessage() => new LogSocketMessage { Type = "cleared" };
     }

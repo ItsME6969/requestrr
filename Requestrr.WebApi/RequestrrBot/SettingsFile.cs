@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Requestrr.WebApi.Storage;
 
 namespace Requestrr.WebApi.RequestrrBot
 {
@@ -37,6 +38,43 @@ namespace Requestrr.WebApi.RequestrrBot
 
         public static dynamic _cachedSettings = null;
 
+        public static void Initialize(string templatePath)
+        {
+            lock (_lock)
+            {
+                SqliteStore.EnsureCreated();
+                if (_cachedSettings != null)
+                    return;
+
+                using var connection = SqliteStore.OpenConnection();
+                using var readCommand = connection.CreateCommand();
+                readCommand.CommandText = "SELECT Payload FROM Settings WHERE Id = 1";
+                var payload = readCommand.ExecuteScalar() as string;
+
+                if (string.IsNullOrWhiteSpace(payload))
+                {
+                    if (File.Exists(FilePath))
+                    {
+                        SettingsFileUpgrader.Upgrade(FilePath);
+                        payload = File.ReadAllText(FilePath);
+                        File.Move(FilePath, FilePath + ".legacy", true);
+                    }
+                    else
+                    {
+                        payload = File.ReadAllText(templatePath).Replace("[PRIVATEKEY]", Guid.NewGuid().ToString());
+                    }
+
+                    using var insertCommand = connection.CreateCommand();
+                    insertCommand.CommandText = "INSERT INTO Settings (Id, Payload, UpdatedAt) VALUES (1, $payload, $updatedAt)";
+                    insertCommand.Parameters.AddWithValue("$payload", payload);
+                    insertCommand.Parameters.AddWithValue("$updatedAt", DateTime.UtcNow.ToString("O"));
+                    insertCommand.ExecuteNonQuery();
+                }
+
+                _cachedSettings = JObject.Parse(payload);
+            }
+        }
+
         public static dynamic Read()
         {
             dynamic settings = null;
@@ -45,7 +83,10 @@ namespace Requestrr.WebApi.RequestrrBot
             {
                 if(_cachedSettings == null)
                 {
-                    _cachedSettings = JObject.Parse(File.ReadAllText(FilePath));
+                    using var connection = SqliteStore.OpenConnection();
+                    using var command = connection.CreateCommand();
+                    command.CommandText = "SELECT Payload FROM Settings WHERE Id = 1";
+                    _cachedSettings = JObject.Parse((string)command.ExecuteScalar());
                 }
 
                 settings = _cachedSettings;
@@ -59,7 +100,12 @@ namespace Requestrr.WebApi.RequestrrBot
             lock (_lock)
             {
                 modifyFunc(_cachedSettings);
-                File.WriteAllText(FilePath, JsonConvert.SerializeObject(_cachedSettings));
+                using var connection = SqliteStore.OpenConnection();
+                using var command = connection.CreateCommand();
+                command.CommandText = "UPDATE Settings SET Payload = $payload, UpdatedAt = $updatedAt WHERE Id = 1";
+                command.Parameters.AddWithValue("$payload", JsonConvert.SerializeObject(_cachedSettings));
+                command.Parameters.AddWithValue("$updatedAt", DateTime.UtcNow.ToString("O"));
+                command.ExecuteNonQuery();
             }
         }
     }

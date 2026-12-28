@@ -27,11 +27,13 @@ namespace Requestrr.WebApi.Controllers
         }
 
         [HttpGet]
-        public IActionResult Get([FromQuery] int skip = 0, [FromQuery] int take = 25)
+        public IActionResult Get([FromQuery] int skip = 0, [FromQuery] int take = 25, [FromQuery] long? beforeTicks = null, [FromQuery] long? beforeId = null)
         {
             skip = Math.Max(0, skip);
             take = Math.Clamp(take, 1, 100);
-            var page = _historyRepository.GetPage(skip, take);
+            var page = beforeTicks.HasValue && beforeId.HasValue
+                ? _historyRepository.GetPageBefore(beforeTicks.Value, beforeId.Value, take)
+                : _historyRepository.GetPage(skip, take);
             var entries = page.Entries;
             foreach (var entry in entries)
             {
@@ -61,11 +63,17 @@ namespace Requestrr.WebApi.Controllers
                 }
             }
 
+            var last = entries.Count == 0 ? null : entries[entries.Count - 1];
             return Ok(new
             {
                 entries,
                 total = page.Total,
-                hasMore = skip + entries.Count < page.Total
+                hasMore = beforeTicks.HasValue && beforeId.HasValue
+                    ? page.HasMore
+                    : skip + entries.Count < page.Total,
+                nextCursor = page.HasMore && last != null
+                    ? new { beforeTicks = last.RequestedAt.ToUniversalTime().Ticks, beforeId = last.Id }
+                    : null
             });
         }
 

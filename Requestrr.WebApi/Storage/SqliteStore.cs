@@ -1,0 +1,86 @@
+using System;
+using System.IO;
+using Microsoft.Data.Sqlite;
+using Requestrr.WebApi.RequestrrBot;
+
+namespace Requestrr.WebApi.Storage
+{
+    public static class SqliteStore
+    {
+        private static readonly object Lock = new object();
+        private static bool _initialized;
+
+        public static string DatabasePath => Path.Combine(SettingsFile.SettingsFolder, "requestrr.db");
+
+        public static SqliteConnection OpenConnection()
+        {
+            EnsureCreated();
+            var connection = new SqliteConnection($"Data Source={DatabasePath};Cache=Shared");
+            connection.Open();
+            return connection;
+        }
+
+        public static void EnsureCreated()
+        {
+            lock (Lock)
+            {
+                if (_initialized)
+                    return;
+
+                Directory.CreateDirectory(SettingsFile.SettingsFolder);
+                using var connection = new SqliteConnection($"Data Source={DatabasePath};Cache=Shared");
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = @"
+CREATE TABLE IF NOT EXISTS Settings (
+    Id INTEGER PRIMARY KEY CHECK (Id = 1),
+    Payload TEXT NOT NULL,
+    UpdatedAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS RequestHistory (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    RequestedAtTicks INTEGER NOT NULL,
+    MediaType TEXT,
+    MediaTitle TEXT,
+    MediaId TEXT,
+    ApplicationUrl TEXT,
+    Season TEXT,
+    UserId TEXT,
+    Username TEXT,
+    AvatarUrl TEXT,
+    Application TEXT
+);
+CREATE INDEX IF NOT EXISTS IX_RequestHistory_RequestedAtTicks
+    ON RequestHistory (RequestedAtTicks DESC);
+CREATE TABLE IF NOT EXISTS Logs (
+    Id TEXT PRIMARY KEY,
+    TimestampTicks INTEGER NOT NULL,
+    Level TEXT NOT NULL,
+    Category TEXT NOT NULL,
+    EventId INTEGER NOT NULL,
+    Message TEXT NOT NULL,
+    Exception TEXT
+);
+CREATE INDEX IF NOT EXISTS IX_Logs_TimestampTicks ON Logs (TimestampTicks DESC);
+CREATE INDEX IF NOT EXISTS IX_Logs_Level ON Logs (Level);
+CREATE INDEX IF NOT EXISTS IX_Logs_Category ON Logs (Category);
+CREATE TABLE IF NOT EXISTS Notifications (
+    Id INTEGER PRIMARY KEY CHECK (Id = 1),
+    Payload TEXT NOT NULL,
+    UpdatedAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS OverseerrUserMappings (
+    ExternalId TEXT PRIMARY KEY,
+    UserId INTEGER NOT NULL,
+    DisplayName TEXT,
+    Avatar TEXT,
+    UpdatedAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS IX_OverseerrUserMappings_UserId ON OverseerrUserMappings (UserId);
+";
+                command.ExecuteNonQuery();
+                _initialized = true;
+            }
+        }
+    }
+}

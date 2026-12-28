@@ -4,6 +4,7 @@ namespace Requestrr.WebApi.RequestrrBot.History
 {
     public class RequestHistoryEntry
     {
+        public long Id { get; set; }
         public DateTime RequestedAt { get; set; }
         public string MediaType { get; set; }
         public string MediaTitle { get; set; }

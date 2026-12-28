@@ -1,113 +1,78 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Requestrr.WebApi.RequestrrBot.Notifications.TvShows;
+using Requestrr.WebApi.Storage;
 
 namespace Requestrr.WebApi.RequestrrBot
 {
     public static class NotificationsFile
     {
-        private static object _lock = new object();
-
+        private static readonly object _lock = new object();
         public const string _notificationFile = "notifications.json";
-        public static string FilePath { get => Path.Combine(SettingsFile.SettingsFolder, _notificationFile); }
-
-
+        public static string FilePath => Path.Combine(SettingsFile.SettingsFolder, _notificationFile);
         public static dynamic _cachedNotifications = null;
 
-        private static bool _hasChanged = false;
-
-        static NotificationsFile()
+        public static void Initialize(string templatePath)
         {
-            Task.Run(async () =>
+            lock (_lock)
             {
-                while (true)
+                SqliteStore.EnsureCreated();
+                if (_cachedNotifications != null) return;
+                using var connection = SqliteStore.OpenConnection();
+                using var read = connection.CreateCommand();
+                read.CommandText = "SELECT Payload FROM Notifications WHERE Id = 1";
+                var payload = read.ExecuteScalar() as string;
+                if (string.IsNullOrWhiteSpace(payload))
                 {
-                    try
+                    if (File.Exists(FilePath))
                     {
-                        lock (_lock)
-                        {
-                            if (_hasChanged)
-                            {
-                                File.WriteAllText(FilePath, JsonConvert.SerializeObject(_cachedNotifications));
-                                _hasChanged = false;
-                            }
-                        }
+                        payload = File.ReadAllText(FilePath);
+                        File.Move(FilePath, FilePath + ".legacy", true);
                     }
-                    catch
+                    else
                     {
-                        // Ignore
+                        payload = File.ReadAllText(templatePath);
                     }
-
-                    await Task.Delay(TimeSpan.FromMinutes(1));
+                    using var insert = connection.CreateCommand();
+                    insert.CommandText = "INSERT INTO Notifications (Id, Payload, UpdatedAt) VALUES (1, $payload, $updatedAt)";
+                    insert.Parameters.AddWithValue("$payload", payload);
+                    insert.Parameters.AddWithValue("$updatedAt", DateTime.UtcNow.ToString("O"));
+                    insert.ExecuteNonQuery();
                 }
-            });
+                _cachedNotifications = JObject.Parse(payload);
+            }
         }
 
         public static dynamic Read()
         {
-            dynamic notifications = null;
-
             lock (_lock)
             {
                 if (_cachedNotifications == null)
                 {
-                    _cachedNotifications = JObject.Parse(File.ReadAllText(FilePath));
+                    using var connection = SqliteStore.OpenConnection();
+                    using var command = connection.CreateCommand();
+                    command.CommandText = "SELECT Payload FROM Notifications WHERE Id = 1";
+                    _cachedNotifications = JObject.Parse((string)command.ExecuteScalar());
                 }
-
-                notifications = _cachedNotifications;
-            }
-
-            return notifications;
-        }
-
-        public static void ClearAllTvShowNotifications()
-        {
-            lock (_lock)
-            {
-                _cachedNotifications.TvShows = JToken.FromObject(Array.Empty<int>());
-                _hasChanged = true;
+                return _cachedNotifications;
             }
         }
 
-        public static void ClearAllMovieNotifications()
-        {
-            lock (_lock)
-            {
-                _cachedNotifications.Movies = JToken.FromObject(Array.Empty<int>());
-                _hasChanged = true;
-            }
-        }
-
-
-        /// <summary>
-        /// Handles clearing all music notifications
-        /// </summary>
-        public static void ClearAllMusicNotifications()
-        {
-            lock (_lock)
-            {
-                _cachedNotifications.Music = JToken.FromObject(Array.Empty<int>());
-                _hasChanged = true;
-            }
-        }
-
+        public static void ClearAllTvShowNotifications() { lock (_lock) { _cachedNotifications.TvShows = JToken.FromObject(Array.Empty<int>()); Save(); } }
+        public static void ClearAllMovieNotifications() { lock (_lock) { _cachedNotifications.Movies = JToken.FromObject(Array.Empty<int>()); Save(); } }
+        public static void ClearAllMusicNotifications() { lock (_lock) { _cachedNotifications.Music = JToken.FromObject(Array.Empty<int>()); Save(); } }
 
         public static void WriteMovies(Dictionary<string, int[]> moviesNotifications)
         {
             lock (_lock)
             {
-                _cachedNotifications.Movies = JToken.FromObject(moviesNotifications.Select(x => new
-                {
-                    UserId = x.Key,
-                    MovieIds = x.Value
-                }).ToArray());
-
-                _hasChanged = true;
+                _cachedNotifications.Movies = JToken.FromObject(moviesNotifications.Select(x => new { UserId = x.Key, MovieIds = x.Value }).ToArray());
+                Save();
             }
         }
 
@@ -118,32 +83,29 @@ namespace Requestrr.WebApi.RequestrrBot
                 _cachedNotifications.TvShows = JToken.FromObject(tvShowsNotifications.Select(x => new
                 {
                     UserId = x.Key,
-                    Notifications = x.Value.Select(n =>
-                        new
-                        {
-                            TvShowId = n.TvShowId,
-                            SeasonNumber = n.SeasonNumber,
-                            IsPermanent = n is FutureSeasonsNotification ? 1 : 0
-                        }
-                    ).ToArray()
+                    Notifications = x.Value.Select(n => new { TvShowId = n.TvShowId, SeasonNumber = n.SeasonNumber, IsPermanent = n is FutureSeasonsNotification ? 1 : 0 }).ToArray()
                 }).ToArray());
-                _hasChanged = true;
+                Save();
             }
         }
-
 
         public static void WriteMusicArtist(Dictionary<string, string[]> musicNotifications)
         {
             lock (_lock)
             {
-                _cachedNotifications.Music = JToken.FromObject(musicNotifications.Select(x => new
-                {
-                    UserId = x.Key,
-                    MusicArtistId = x.Value
-                }).ToArray());
-
-                _hasChanged = true;
+                _cachedNotifications.Music = JToken.FromObject(musicNotifications.Select(x => new { UserId = x.Key, MusicArtistId = x.Value }).ToArray());
+                Save();
             }
+        }
+
+        private static void Save()
+        {
+            using var connection = SqliteStore.OpenConnection();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE Notifications SET Payload = $payload, UpdatedAt = $updatedAt WHERE Id = 1";
+            command.Parameters.AddWithValue("$payload", JsonConvert.SerializeObject(_cachedNotifications));
+            command.Parameters.AddWithValue("$updatedAt", DateTime.UtcNow.ToString("O"));
+            command.ExecuteNonQuery();
         }
     }
 }
