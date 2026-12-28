@@ -58,7 +58,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
                         {
                             var channel = await user.CreateDmChannelAsync();
 
-                            if (_discordSettingsProvider.Provide().TvShowDownloadClient == DownloadClient.Overseerr)
+                            if (_discordSettingsProvider.Provide().TvShowDownloadClient == DownloadClient.Seerr)
                                 await channel.SendMessageAsync(Language.Current.DiscordNotificationTvDMSeason.ReplaceTokens(tvShow, seasonNumber), DiscordTvShowUserInterface.GenerateTvShowDetailsAsync(tvShow));
                             else
                                 await channel.SendMessageAsync(Language.Current.DiscordNotificationTvDMFirstEpisode.ReplaceTokens(tvShow, seasonNumber), DiscordTvShowUserInterface.GenerateTvShowDetailsAsync(tvShow));

@@ -21,7 +21,7 @@ using Requestrr.WebApi.RequestrrBot.ChatClients.Discord;
 using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Ombi;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.Locale;
@@ -57,7 +57,7 @@ namespace Requestrr.WebApi.RequestrrBot
         private MovieNotificationsRepository _movieNotificationRepository = new MovieNotificationsRepository();
         private TvShowNotificationsRepository _tvShowNotificationRepository = new TvShowNotificationsRepository();
         private MusicNotificationsRepository _musicNotificationRepository = new MusicNotificationsRepository();
-        private OverseerrClient _overseerrClient;
+        private SeerrClient _seerrClient;
         private OmbiClient _ombiDownloadClient;
         private RadarrClient _radarrDownloadClient;
         private SonarrClient _sonarrDownloadClient;
@@ -274,14 +274,14 @@ namespace Requestrr.WebApi.RequestrrBot
             _logger = logger;
             _serviceProvider = serviceProvider;
             _discordSettingsProvider = discordSettingsProvider;
-            _overseerrClient = serviceProvider.Get<OverseerrClient>();
+            _seerrClient = serviceProvider.Get<SeerrClient>();
             _ombiDownloadClient = new OmbiClient(serviceProvider.Get<IHttpClientFactory>(), serviceProvider.Get<ILogger<OmbiClient>>(), serviceProvider.Get<OmbiSettingsProvider>());
             _radarrDownloadClient = new RadarrClient(serviceProvider.Get<IHttpClientFactory>(), serviceProvider.Get<ILogger<RadarrClient>>(), serviceProvider.Get<RadarrSettingsProvider>());
             _sonarrDownloadClient = new SonarrClient(serviceProvider.Get<IHttpClientFactory>(), serviceProvider.Get<ILogger<SonarrClient>>(), serviceProvider.Get<SonarrSettingsProvider>());
             _lidarrDownloadClient = new LidarrClient(serviceProvider.Get<IHttpClientFactory>(), serviceProvider.Get<ILogger<LidarrClient>>(), serviceProvider.Get<LidarrSettingsProvider>());
             var historyRepository = serviceProvider.Get<HistoryRepository>();
-            _movieWorkflowFactory = new MovieWorkflowFactory(_discordSettingsProvider, _movieNotificationRepository, _overseerrClient, _ombiDownloadClient, _radarrDownloadClient, historyRepository);
-            _tvShowWorkflowFactory = new TvShowWorkflowFactory(serviceProvider.Get<TvShowsSettingsProvider>(), _discordSettingsProvider, _tvShowNotificationRepository, _overseerrClient, _ombiDownloadClient, _sonarrDownloadClient, historyRepository);
+            _movieWorkflowFactory = new MovieWorkflowFactory(_discordSettingsProvider, _movieNotificationRepository, _seerrClient, _ombiDownloadClient, _radarrDownloadClient, historyRepository);
+            _tvShowWorkflowFactory = new TvShowWorkflowFactory(serviceProvider.Get<TvShowsSettingsProvider>(), _discordSettingsProvider, _tvShowNotificationRepository, _seerrClient, _ombiDownloadClient, _sonarrDownloadClient, historyRepository);
             _musicWorkflowFactory = new MusicWorkflowFactory(_discordSettingsProvider, _musicNotificationRepository, _lidarrDownloadClient, historyRepository);
         }
 
@@ -471,7 +471,7 @@ namespace Requestrr.WebApi.RequestrrBot
                             var prop = _slashCommands.GetType().GetProperty("_updateList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                             prop.SetValue(_slashCommands, new List<KeyValuePair<ulong?, Type>>());
 
-                            var slashCommandType = SlashCommandBuilder.Build(_logger, newSettings, _serviceProvider.Get<RadarrSettingsProvider>(), _serviceProvider.Get<SonarrSettingsProvider>(), _serviceProvider.Get<OverseerrSettingsProvider>(), _serviceProvider.Get<OmbiSettingsProvider>(), _serviceProvider.Get<LidarrSettingsProvider>());
+                            var slashCommandType = SlashCommandBuilder.Build(_logger, newSettings, _serviceProvider.Get<RadarrSettingsProvider>(), _serviceProvider.Get<SonarrSettingsProvider>(), _serviceProvider.Get<SeerrSettingsProvider>(), _serviceProvider.Get<OmbiSettingsProvider>(), _serviceProvider.Get<LidarrSettingsProvider>());
 
                             if (newSettings.EnableRequestsThroughDirectMessages)
                             {
@@ -1077,13 +1077,13 @@ namespace Requestrr.WebApi.RequestrrBot
                     candidates.Add((kind, id, byId));
             }
             var lang = Language.Current;
-            var overseerr = settings.MovieDownloadClient == DownloadClient.Overseerr || settings.TvShowDownloadClient == DownloadClient.Overseerr
-                ? _serviceProvider.Get<OverseerrSettingsProvider>().Provide() : null;
+            var seerr = settings.MovieDownloadClient == DownloadClient.Seerr || settings.TvShowDownloadClient == DownloadClient.Seerr
+                ? _serviceProvider.Get<SeerrSettingsProvider>().Provide() : null;
             if (settings.MovieDownloadClient != DownloadClient.Disabled)
             {
                 var categories = settings.MovieDownloadClient == DownloadClient.Radarr
                     ? _serviceProvider.Get<RadarrSettingsProvider>().Provide().Categories.Select(x => (x.Name, x.Id)).ToArray()
-                    : settings.MovieDownloadClient == DownloadClient.Overseerr ? overseerr.Movies.Categories.Select(x => (x.Name, x.Id)).ToArray() : Array.Empty<(string Name, int Id)>();
+                    : settings.MovieDownloadClient == DownloadClient.Seerr ? seerr.Movies.Categories.Select(x => (x.Name, x.Id)).ToArray() : Array.Empty<(string Name, int Id)>();
                 foreach (var category in categories) Add(category.Name, lang.DiscordCommandMovieRequestTitleOptionName, "movie", category.Id);
                 if (categories.Length == 0 && settings.MovieDownloadClient != DownloadClient.Radarr)
                 {
@@ -1095,7 +1095,7 @@ namespace Requestrr.WebApi.RequestrrBot
             {
                 var categories = settings.TvShowDownloadClient == DownloadClient.Sonarr
                     ? _serviceProvider.Get<SonarrSettingsProvider>().Provide().Categories.Select(x => (x.Name, x.Id)).ToArray()
-                    : settings.TvShowDownloadClient == DownloadClient.Overseerr ? overseerr.TvShows.Categories.Select(x => (x.Name, x.Id)).ToArray() : Array.Empty<(string Name, int Id)>();
+                    : settings.TvShowDownloadClient == DownloadClient.Seerr ? seerr.TvShows.Categories.Select(x => (x.Name, x.Id)).ToArray() : Array.Empty<(string Name, int Id)>();
                 foreach (var category in categories) Add(category.Name, lang.DiscordCommandTvRequestTitleOptionName, "tv", category.Id);
                 if (categories.Length == 0 && settings.TvShowDownloadClient != DownloadClient.Sonarr)
                 {

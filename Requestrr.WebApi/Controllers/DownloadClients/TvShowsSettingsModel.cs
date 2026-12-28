@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Requestrr.WebApi.Controllers.DownloadClients.Ombi;
-using Requestrr.WebApi.Controllers.DownloadClients.Overseerr;
+using Requestrr.WebApi.Controllers.DownloadClients.Seerr;
 using Requestrr.WebApi.Controllers.DownloadClients.Sonarr;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 
 namespace Requestrr.WebApi.Controllers.DownloadClients
 {
@@ -15,7 +15,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
         [Required]
         public OmbiTVSettings Ombi { get; set; }
         [Required]
-        public OverseerrSettings Overseerr { get; set; }
+        public SeerrSettings Seerr { get; set; }
         [Required]
         public string Restrictions { get; set; }
 

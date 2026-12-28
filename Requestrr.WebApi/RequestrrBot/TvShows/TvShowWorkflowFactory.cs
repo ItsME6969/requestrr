@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using Requestrr.WebApi.RequestrrBot.ChatClients.Discord;
 using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Ombi;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.Notifications;
 using Requestrr.WebApi.RequestrrBot.Notifications.TvShows;
@@ -19,7 +19,7 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
         private readonly TvShowsSettingsProvider _tvShowsSettingsProvider;
         private readonly DiscordSettingsProvider _settingsProvider;
         private readonly TvShowNotificationsRepository _notificationsRepository;
-        private OverseerrClient _overseerrClient;
+        private SeerrClient _seerrClient;
         private OmbiClient _ombiDownloadClient;
         private SonarrClient _sonarrDownloadClient;
         private readonly HistoryRepository _historyRepository;
@@ -28,10 +28,10 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             TvShowsSettingsProvider tvShowsSettingsProvider,
             DiscordSettingsProvider settingsProvider,
             TvShowNotificationsRepository notificationsRepository,
-            OverseerrClient overseerrClient,
+            SeerrClient seerrClient,
             OmbiClient ombiDownloadClient,
             SonarrClient radarrDownloadClient)
-            : this(tvShowsSettingsProvider, settingsProvider, notificationsRepository, overseerrClient, ombiDownloadClient, radarrDownloadClient, null)
+            : this(tvShowsSettingsProvider, settingsProvider, notificationsRepository, seerrClient, ombiDownloadClient, radarrDownloadClient, null)
         {
         }
 
@@ -39,7 +39,7 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             TvShowsSettingsProvider tvShowsSettingsProvider,
             DiscordSettingsProvider settingsProvider,
             TvShowNotificationsRepository notificationsRepository,
-            OverseerrClient overseerrClient,
+            SeerrClient seerrClient,
             OmbiClient ombiDownloadClient,
             SonarrClient radarrDownloadClient,
             HistoryRepository historyRepository)
@@ -47,7 +47,7 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             _tvShowsSettingsProvider = tvShowsSettingsProvider;
             _settingsProvider = settingsProvider;
             _notificationsRepository = notificationsRepository;
-            _overseerrClient = overseerrClient;
+            _seerrClient = seerrClient;
             _ombiDownloadClient = ombiDownloadClient;
             _sonarrDownloadClient = radarrDownloadClient;
             _historyRepository = historyRepository;
@@ -90,8 +90,8 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             var settings = _settingsProvider.Provide();
             if (settings.TvShowDownloadClient == DownloadClient.Sonarr)
                 return new SonarrSettingsProvider().Provide().Categories.FirstOrDefault()?.Id ?? 99999;
-            if (settings.TvShowDownloadClient == DownloadClient.Overseerr)
-                return new OverseerrSettingsProvider().Provide().TvShows.Categories.FirstOrDefault()?.Id ?? 99999;
+            if (settings.TvShowDownloadClient == DownloadClient.Seerr)
+                return new SeerrSettingsProvider().Provide().TvShows.Categories.FirstOrDefault()?.Id ?? 99999;
             return 99999;
         }
         
@@ -176,9 +176,9 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             {
                 return _ombiDownloadClient as T;
             }
-            else if (settings.TvShowDownloadClient == DownloadClient.Overseerr)
+            else if (settings.TvShowDownloadClient == DownloadClient.Seerr)
             {
-                return _overseerrClient as T;
+                return _seerrClient as T;
             }
             else
             {
@@ -188,8 +188,8 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
 
         private string GetApplicationBaseUrl(DiscordSettings settings)
         {
-            if (settings.TvShowDownloadClient == DownloadClient.Overseerr)
-                return _overseerrClient.GetWebBaseUrl();
+            if (settings.TvShowDownloadClient == DownloadClient.Seerr)
+                return _seerrClient.GetWebBaseUrl();
             if (settings.TvShowDownloadClient == DownloadClient.Sonarr)
                 return _sonarrDownloadClient.GetWebBaseUrl();
             return null;

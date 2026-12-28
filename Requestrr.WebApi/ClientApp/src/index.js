@@ -35,7 +35,7 @@ import SettingsReducer from './store/reducers/SettingsReducer';
 import MovieClients from './store/reducers/MovieClientsReducer';
 import RadarrClients from './store/reducers/RadarrClientsReducer';
 import SonarrClients from './store/reducers/SonarrClientsReducer';
-import OverseerrClients from './store/reducers/OverseerrClientsReducer';
+import SeerrClients from './store/reducers/SeerrClientsReducer';
 import TvShowsClients from './store/reducers/TvShowsClientsReducer';
 import LidarrClients from "./store/reducers/LidarrClientsReducer.jsx";
 import MusicClients from "./store/reducers/MusicClientsReducer.jsx";
@@ -46,8 +46,8 @@ import LoadingSkeleton from "./components/LoadingSkeleton/LoadingSkeleton.jsx";
 function combinedMovieClientsReducer(state = {}, action) {
   if (action.type.includes("radarr")) {
     return RadarrClients(state, action);
-  } else if (action.type.includes("overseerr")) {
-    return OverseerrClients(state, action);
+  } else if (action.type.includes("seerr")) {
+    return SeerrClients(state, action);
   } else {
     return MovieClients(state, action);
   }
@@ -56,8 +56,8 @@ function combinedMovieClientsReducer(state = {}, action) {
 function combinedTvShowsClientsReducer(state = {}, action) {
   if (action.type.includes("sonarr")) {
     return SonarrClients(state, action);
-  } else if (action.type.includes("overseerr")) {
-    return OverseerrClients(state, action);
+  } else if (action.type.includes("seerr")) {
+    return SeerrClients(state, action);
   } else {
     return TvShowsClients(state, action);
   }

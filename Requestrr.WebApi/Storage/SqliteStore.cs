@@ -69,20 +69,34 @@ CREATE TABLE IF NOT EXISTS Notifications (
     Payload TEXT NOT NULL,
     UpdatedAt TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS OverseerrUserMappings (
+CREATE TABLE IF NOT EXISTS SeerrUserMappings (
     ExternalId TEXT PRIMARY KEY,
     UserId INTEGER NOT NULL,
     DisplayName TEXT,
     Avatar TEXT,
     UpdatedAt TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS IX_OverseerrUserMappings_UserId ON OverseerrUserMappings (UserId);
+CREATE INDEX IF NOT EXISTS IX_SeerrUserMappings_UserId ON SeerrUserMappings (UserId);
 CREATE TABLE IF NOT EXISTS Maintenance (
     Name TEXT PRIMARY KEY,
     LastRunUtcTicks INTEGER NOT NULL
 );
 ";
                 command.ExecuteNonQuery();
+
+                using var legacyTableCheck = connection.CreateCommand();
+                legacyTableCheck.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'OverseerrUserMappings'";
+                if (legacyTableCheck.ExecuteScalar() != null)
+                {
+                    using var migrateMappings = connection.CreateCommand();
+                    migrateMappings.CommandText = @"
+INSERT OR IGNORE INTO SeerrUserMappings (ExternalId, UserId, DisplayName, Avatar, UpdatedAt)
+SELECT ExternalId, UserId, DisplayName, Avatar, UpdatedAt
+FROM OverseerrUserMappings;
+DROP TABLE OverseerrUserMappings;";
+                    migrateMappings.ExecuteNonQuery();
+                }
+
                 _initialized = true;
             }
         }

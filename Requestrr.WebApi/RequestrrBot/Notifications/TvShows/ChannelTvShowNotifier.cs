@@ -98,7 +98,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
             {
                 var messageBuilder = new StringBuilder();
 
-                if (_discordSettingsProvider.Provide().TvShowDownloadClient == DownloadClient.Overseerr)
+                if (_discordSettingsProvider.Provide().TvShowDownloadClient == DownloadClient.Seerr)
                     messageBuilder.AppendLine(Language.Current.DiscordNotificationTvChannelSeason.ReplaceTokens(tvShow, seasonNumber));
                 else
                     messageBuilder.AppendLine(Language.Current.DiscordNotificationTvChannelFirstEpisode.ReplaceTokens(tvShow, seasonNumber));

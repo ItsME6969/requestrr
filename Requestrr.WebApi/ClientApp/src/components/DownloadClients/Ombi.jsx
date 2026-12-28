@@ -6,6 +6,7 @@ import { testOmbiSettings as testSettings } from "../../store/actions/MovieClien
 import ValidatedTextbox from "../Inputs/ValidatedTextbox"
 import Textbox from "../Inputs/Textbox"
 import Dropdown from "../Inputs/Dropdown"
+import { parseConnectionUri } from "../../utils/connectionUri"
 
 import {
   FormGroup,
@@ -92,6 +93,12 @@ function Ombi(props) {
 
   const onUseIssueChanged = (event) => {
     setUseIssue(!useIssue);
+  };
+
+  const onHostnameChanged = (value) => {
+    const parsed = parseConnectionUri(value);
+    setHostname(parsed.hostname);
+    if (parsed.port) setPort(parsed.port);
   };
 
 
@@ -202,7 +209,7 @@ function Ombi(props) {
               isSubmitted={props.isSubmitted}
               value={hostname}
               validation={validateNonEmptyString}
-              onChange={newHostname => setHostname(newHostname)}
+              onChange={onHostnameChanged}
               onValidate={isValid => setIsHostnameValid(isValid)} />
           </Col>
           <Col lg="6">

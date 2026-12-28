@@ -1,35 +1,32 @@
-using System;
+﻿using System;
 using System.ComponentModel.DataAnnotations;
 
-namespace Requestrr.WebApi.Controllers.DownloadClients.Overseerr
+namespace Requestrr.WebApi.Controllers.DownloadClients.Seerr
 {
-    public class SaveOverseerrTvShowsSettingsModel : OverseerrSettingsModel
+    public class SaveSeerrMoviesSettingsModel : SeerrSettingsModel
     {
         [Required]
-        public bool UseTVIssue { get; set; }
+        public bool UseMovieIssue { get; set; }
+
 
         [Required]
-        public string Restrictions { get; set; }
-
-        [Required]
-        public OverseerrTvShowSettings TvShows { get; set; } = new OverseerrTvShowSettings();
+        public SeerrMovieSettings Movies { get; set; } = new SeerrMovieSettings();
     }
 
-    public class OverseerrTvShowSettings
+        public class SeerrMovieSettings
     {
         public string DefaultApiUserId { get; set; }
         public bool TagRequestsWithDiscordUsername { get; set; }
-        public OverseerrTvShowCategory[] Categories { get; set; } = Array.Empty<OverseerrTvShowCategory>();
+        public SeerrMovieCategory[] Categories { get; set; } = Array.Empty<SeerrMovieCategory>();
     }
 
-    public class OverseerrTvShowCategory
+    public class SeerrMovieCategory
     {
         public int Id { get; set; } = -1;
         public bool Is4K { get; set; } = false;
         public string Name { get; set; } = string.Empty;
         public int ServiceId { get; set; } = -1;
         public int ProfileId { get; set; } = -1;
-        public int LanguageProfileId { get; set; } = -1;
         public string RootFolder { get; set; } = string.Empty;
         public int[] Tags { get; set; } = Array.Empty<int>();
     }

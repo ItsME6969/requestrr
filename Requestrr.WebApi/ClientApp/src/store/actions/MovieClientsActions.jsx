@@ -1,7 +1,7 @@
 export const GET_SETTINGS = "movieClients:get_settings";
 export const SET_DISABLED_CLIENT = "movieClients:set_disabled_client";
 export const SET_OMBI_CLIENT = "movieClients:set_ombi_client";
-export const SET_OVERSEERR_CLIENT = "movieClients:set_overseerr_client";
+export const SET_SEERR_CLIENT = "movieClients:set_seerr_client";
 
 export function setSettings(settings) {
     return {
@@ -23,9 +23,9 @@ export function setOmbiClient(settings) {
     };
 };
 
-export function setOverseerrClient(settings) {
+export function setSeerrClient(settings) {
     return {
-        type: SET_OVERSEERR_CLIENT,
+        type: SET_SEERR_CLIENT,
         payload: settings
     };
 };

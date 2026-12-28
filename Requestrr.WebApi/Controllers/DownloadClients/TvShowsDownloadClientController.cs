@@ -6,11 +6,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Requestrr.WebApi.config;
 using Requestrr.WebApi.Controllers.DownloadClients.Ombi;
-using Requestrr.WebApi.Controllers.DownloadClients.Overseerr;
+using Requestrr.WebApi.Controllers.DownloadClients.Seerr;
 using Requestrr.WebApi.Controllers.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.Locale;
@@ -58,8 +58,8 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
                         otherCategories.Add(category.Name.ToLower());
                     }
                     break;
-                case "Overseerr":
-                    foreach (RequestrrBot.DownloadClients.Overseerr.OverseerrMovieCategory category in _downloadClientsSettings.Overseerr.Movies.Categories)
+                case "Seerr":
+                    foreach (RequestrrBot.DownloadClients.Seerr.SeerrMovieCategory category in _downloadClientsSettings.Seerr.Movies.Categories)
                     {
                         otherCategories.Add(category.Name.ToLower());
                     }
@@ -118,7 +118,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
                     Version = _downloadClientsSettings.Ombi.Version,
                     UseTVIssue = _downloadClientsSettings.Ombi.UseTVIssue
                 },
-                Overseerr = _downloadClientsSettings.Overseerr,
+                Seerr = _downloadClientsSettings.Seerr,
                 Restrictions = _tvShowsSettings.Restrictions,
                 OtherCategories = otherCategories.ToArray()
             });

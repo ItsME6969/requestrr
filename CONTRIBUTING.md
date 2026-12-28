@@ -80,4 +80,4 @@ All help is welcome and greatly appreciated! If you would like to contribute to 
 
 ## Attribution
 
-This contribution guide was inspired by the [Overseerr](https://github.com/sct/overseerr) contribution guides.
+This contribution guide was inspired by the [Seerr](https://github.com/sct/seerr) contribution guides.

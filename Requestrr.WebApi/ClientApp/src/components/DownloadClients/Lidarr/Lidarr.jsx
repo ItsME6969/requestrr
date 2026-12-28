@@ -9,6 +9,7 @@ import ValidatedTextbox from "../../Inputs/ValidatedTextbox"
 import Textbox from "../../Inputs/Textbox"
 import Dropdown from "../../Inputs/Dropdown"
 import LidarrCategoryList from "./LidarrCategoryList"
+import { parseConnectionUri } from "../../../utils/connectionUri"
 
 import {
   FormGroup,
@@ -120,6 +121,12 @@ function Lidarr(props) {
   const onUseSSLChanged = (event) => {
     setUseSSL(!useSSL);
     onValueChange();
+  };
+
+  const onHostnameChanged = (value) => {
+    const parsed = parseConnectionUri(value);
+    setHostname(parsed.hostname);
+    if (parsed.port) setPort(parsed.port);
   };
 
 
@@ -238,7 +245,7 @@ function Lidarr(props) {
               isSubmitted={props.isSubmitted}
               value={hostname}
               validation={validateNonEmptyString}
-              onChange={newHostname => setHostname(newHostname)}
+              onChange={onHostnameChanged}
               onValidate={isValid => setIsHostnameValid(isValid)} />
           </Col>
           <Col lg="6">

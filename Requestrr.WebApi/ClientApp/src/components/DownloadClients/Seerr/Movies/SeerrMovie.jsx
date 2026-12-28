@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { Oval } from 'react-loader-spinner'
 import { useDispatch, useSelector } from 'react-redux';
 import { Alert } from "reactstrap";
-import { testOverseerrTvShowSettings as testSettings } from "../../../../store/actions/OverseerrClientSonarrActions"
-import { setOverseerrTvShowConnectionSettings as setConnectionSettings } from "../../../../store/actions/OverseerrClientSonarrActions"
+import { testSeerrMovieSettings as testSettings } from "../../../../store/actions/SeerrClientRadarrActions"
+import { setSeerrMovieConnectionSettings as setConnectionSettings } from "../../../../store/actions/SeerrClientRadarrActions"
 import ValidatedTextbox from "../../../Inputs/ValidatedTextbox"
 import Dropdown from "../../../Inputs/Dropdown"
-import OverseerrTvShowCategoryList from "./OverseerrTvShowCategoryList"
+import SeerrMovieCategoryList from "./SeerrMovieCategoryList"
+import { parseConnectionUri } from "../../../../utils/connectionUri"
 
 import {
   FormGroup,
@@ -17,8 +18,7 @@ import {
 } from "reactstrap";
 
 
-function OverseerrTvShow(props) {
-
+function SeerrMovie(props) {
   const [isTestingSettings, setIsTestingSettings] = useState(false);
   const [testSettingsRequested, setTestSettingsRequested] = useState(false);
   const [testSettingsSuccess, setTestSettingsSuccess] = useState(false);
@@ -32,33 +32,32 @@ function OverseerrTvShow(props) {
   const [defaultApiUserID, setDefaultApiUserID] = useState("");
   const [isDefaultApiUserIDValid, setIsDefaultApiUserIDValid] = useState(true);
   const [useSSL, setUseSSL] = useState("");
-  const [useTVIssue, setUseTVIssue] = useState("");
+  const [useMovieIssue, setUseMovieIssue] = useState("");
   const [tagRequestsWithDiscordUsername, setTagRequestsWithDiscordUsername] = useState(false);
   const [apiVersion, setApiVersion] = useState("");
   const [isValid, setIsValid] = useState(false);
 
   const reduxState = useSelector((state) => {
     return {
-      settings: state.tvShows.overseerr,
-      otherCategories: state.tvShows.otherCategories
+      settings: state.movies.seerr,
+      otherCategories: state.movies.otherCategories
     }
   });
   const dispatch = useDispatch();
 
 
   useEffect(() => {
-    updateStateFromProps();
+    updateStateFromProps(props);
   }, []);
 
   useEffect(() => {
-    setTagRequestsWithDiscordUsername(reduxState.settings.tvShows?.tagRequestsWithDiscordUsername ?? false);
-  }, [reduxState.settings.tvShows?.tagRequestsWithDiscordUsername]);
+    setTagRequestsWithDiscordUsername(reduxState.settings.movies?.tagRequestsWithDiscordUsername ?? false);
+  }, [reduxState.settings.movies?.tagRequestsWithDiscordUsername]);
 
 
   useEffect(() => {
     onValueChange();
-  }, [apiVersion, apiKey, hostname, port, defaultApiUserID, useSSL, useTVIssue, tagRequestsWithDiscordUsername]);
-
+  }, [apiVersion, apiKey, hostname, port, defaultApiUserID, useSSL, useMovieIssue, tagRequestsWithDiscordUsername]);
 
 
 
@@ -76,7 +75,7 @@ function OverseerrTvShow(props) {
 
 
 
-  const updateStateFromProps = () => {
+  const updateStateFromProps = (props) => {
     setIsTestingSettings(false);
     setTestSettingsRequested(false);
     setTestSettingsSuccess(false);
@@ -90,12 +89,25 @@ function OverseerrTvShow(props) {
     setDefaultApiUserID(reduxState.settings.defaultApiUserID);
     setIsDefaultApiUserIDValid(true);
     setUseSSL(reduxState.settings.useSSL);
-    setUseTVIssue(reduxState.settings.useTVIssue);
-    setTagRequestsWithDiscordUsername(reduxState.settings.tvShows?.tagRequestsWithDiscordUsername ?? false);
+    setUseMovieIssue(reduxState.settings.useMovieIssue);
+    setTagRequestsWithDiscordUsername(reduxState.settings.movies?.tagRequestsWithDiscordUsername ?? false);
     setApiVersion(reduxState.settings.version);
     setIsValid(false);
   };
 
+  const onUseSSLChanged = (event) => {
+    setUseSSL(!useSSL);
+  };
+
+  const onHostnameChanged = (value) => {
+    const parsed = parseConnectionUri(value);
+    setHostname(parsed.hostname);
+    if (parsed.port) setPort(parsed.port);
+  };
+
+  const onUseMovieIssueChanged = (event) => {
+    setUseMovieIssue(!useMovieIssue);
+  };
 
   const onTestSettings = (e) => {
     e.preventDefault();
@@ -136,22 +148,13 @@ function OverseerrTvShow(props) {
     }
   };
 
-
-  const onUseSSLChanged = (event) => {
-    setUseSSL(!useSSL);
-  };
-
-  const onUseTVIssueChanged = (event) => {
-    setUseTVIssue(!useTVIssue);
-  };
-
   const onValueChange = () => {
     dispatch(setConnectionSettings({
       hostname: hostname,
       port: port,
       apiKey: apiKey,
       useSSL: useSSL,
-      useTVIssue: useTVIssue,
+      useMovieIssue: useMovieIssue,
       tagRequestsWithDiscordUsername: tagRequestsWithDiscordUsername,
       version: apiVersion,
     }));
@@ -162,7 +165,7 @@ function OverseerrTvShow(props) {
       apiKey: apiKey,
       defaultApiUserID: defaultApiUserID,
       useSSL: useSSL,
-      useTVIssue: useTVIssue,
+      useMovieIssue: useMovieIssue,
       tagRequestsWithDiscordUsername: tagRequestsWithDiscordUsername,
       version: apiVersion,
     });
@@ -175,7 +178,7 @@ function OverseerrTvShow(props) {
       && isHostnameValid
       && isPortValid
       && isDefaultApiUserIDValid
-      && (reduxState.settings.categories.length === 0 || (reduxState.settings.categories.every(x => validateCategory(x)) && reduxState.settings.isSonarrServiceSettingsValid));
+      && (reduxState.settings.categories.length === 0 || (reduxState.settings.categories.every(x => validateCategory(x)) && reduxState.settings.isRadarrServiceSettingsValid));
 
     if (newIsValid !== isValid) {
       setIsValid(newIsValid);
@@ -183,42 +186,40 @@ function OverseerrTvShow(props) {
     }
   };
 
-
   const validateCategory = (category) => {
     if (!/\S/.test(category.name)) {
       return false;
     } else if (/^[\w-]{1,32}$/.test(category.name)) {
       let names = reduxState.settings.categories.map(x => x.name);
-      let matchedMovie = reduxState.otherCategories.filter(x => x.toLowerCase() === category.name.toLowerCase());
+      let matchedTV = reduxState.otherCategories.filter(x => x.toLowerCase() === category.name.toLowerCase());
 
       if (new Set(names).size !== names.length) {
         return false;
-      } else if (reduxState.settings.sonarrServiceSettings.sonarrServices.every(x => x.id !== category.serviceId) || matchedMovie.length !== 0) {
+      } else if (reduxState.settings.radarrServiceSettings.radarrServices.every(x => x.id !== category.serviceId) || matchedTV.length !== 0) {
         return false;
       } else {
-        let sonarrService = reduxState.settings.sonarrServiceSettings.sonarrServices.filter(x => x.id === category.serviceId)[0];
+        let radarrService = reduxState.settings.radarrServiceSettings.radarrServices.filter(x => x.id === category.serviceId)[0];
 
-        if (sonarrService.profiles.length === 0 || sonarrService.rootPaths.length === 0) {
+        if (radarrService.profiles.length === 0 || radarrService.rootPaths.length === 0) {
           return false;
         }
       }
     } else {
       return false;
     }
+
     return true;
   };
 
 
-
   onValidate();
-
 
 
   return (
     <>
       <div>
         <h6 className="heading-small text-muted mb-4">
-          Overseerr Connection Settings
+          Seerr Connection Settings
         </h6>
       </div>
       <div className="pl-lg-4">
@@ -240,7 +241,7 @@ function OverseerrTvShow(props) {
               value={apiKey}
               validation={validateNonEmptyString}
               onChange={newApiKey => setApiKey(newApiKey)}
-              onValidate={valid => setIsApiKeyValid(valid)} />
+              onValidate={isValid => setIsApiKeyValid(isValid)} />
           </Col>
         </Row>
         <Row>
@@ -253,8 +254,8 @@ function OverseerrTvShow(props) {
               isSubmitted={props.isSubmitted}
               value={hostname}
               validation={validateNonEmptyString}
-              onChange={newHostname => setHostname(newHostname)}
-              onValidate={valid => setIsHostnameValid(valid)} />
+              onChange={onHostnameChanged}
+              onValidate={isValid => setIsHostnameValid(isValid)} />
           </Col>
           <Col lg="6">
             <ValidatedTextbox
@@ -266,13 +267,13 @@ function OverseerrTvShow(props) {
               value={port}
               validation={validatePort}
               onChange={newPort => setPort(newPort)}
-              onValidate={valid => setIsPortValid(valid)} />
+              onValidate={isValid => setIsPortValid(isValid)} />
           </Col>
         </Row>
         <Row>
           <Col lg="6">
             <ValidatedTextbox
-              name="Default Overseerr User ID for requests"
+              name="Default Seerr User ID for requests"
               placeholder="Enter default user ID (Optional)"
               alertClassName="mt-3 mb-0"
               errorMessage="The user id must be a number."
@@ -280,7 +281,7 @@ function OverseerrTvShow(props) {
               value={defaultApiUserID}
               validation={validateDefaultUserId}
               onChange={newDefaultApiUserID => setDefaultApiUserID(newDefaultApiUserID)}
-              onValidate={valid => setIsDefaultApiUserIDValid(valid)} />
+              onValidate={isValid => setIsDefaultApiUserIDValid(isValid)} />
           </Col>
           <Col lg="6"></Col>
         </Row>
@@ -303,18 +304,18 @@ function OverseerrTvShow(props) {
             <FormGroup className="custom-control custom-control-alternative custom-checkbox mb-3">
               <Input
                 className="custom-control-input"
-                id="TagRequestsWithDiscordUsernameOverseerrTvShows"
+                id="TagRequestsWithDiscordUsernameSeerrMovies"
                 type="checkbox"
                 onChange={e => setTagRequestsWithDiscordUsername(!tagRequestsWithDiscordUsername)}
                 checked={tagRequestsWithDiscordUsername}
               />
-              <label className="custom-control-label" htmlFor="TagRequestsWithDiscordUsernameOverseerrTvShows">
+              <label className="custom-control-label" htmlFor="TagRequestsWithDiscordUsernameSeerrMovies">
                 <span className="text-muted">Tag requests with the Discord username when the downstream tag exists</span>
               </label>
             </FormGroup>
           </Col>
           <Col lg="6">
-            <a href="https://github.com/thomst08/requestrr/wiki/Configuring-Overseerr#configuring-permissions" target="_blank" rel="noreferrer">Click here to view how configure Overseerr permissions with the bot</a>
+            <a href="https://github.com/ItsME6969/requestrr/wiki/Configuring-Seerr#configuring-permissions" target="_blank" rel="noreferrer">Click here to view how configure Seerr permissions with the bot</a>
           </Col>
         </Row>
         <Row>
@@ -356,7 +357,8 @@ function OverseerrTvShow(props) {
           </Col>
         </Row>
       </div>
-      <OverseerrTvShowCategoryList isSubmitted={props.isSubmitted} isSaving={props.isSaving} apiVersion={apiVersion} canConnect={isHostnameValid && isPortValid && isApiKeyValid} />
+      <SeerrMovieCategoryList isSubmitted={props.isSubmitted} isSaving={props.isSaving} apiVersion={apiVersion} canConnect={isHostnameValid && isPortValid && isApiKeyValid} />
+
       <h6 className="heading-small text-muted">
         Enable Issues
       </h6>
@@ -365,14 +367,14 @@ function OverseerrTvShow(props) {
           <FormGroup className="custom-control custom-control-alternative custom-checkbox mb-3">
             <Input
               className="custom-control-input"
-              id="useTVIssue"
+              id="useMovieIssue"
               type="checkbox"
-              onChange={onUseTVIssueChanged}
-              checked={useTVIssue}
+              onChange={onUseMovieIssueChanged}
+              checked={useMovieIssue}
             />
             <label
               className="custom-control-label"
-              htmlFor="useTVIssue">
+              htmlFor="useMovieIssue">
               <span className="text-muted">Use Issues</span>
             </label>
           </FormGroup>
@@ -383,4 +385,4 @@ function OverseerrTvShow(props) {
   );
 }
 
-export default OverseerrTvShow;
+export default SeerrMovie;

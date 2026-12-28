@@ -1,8 +1,8 @@
 
 import React from "react";
 import { useDispatch, useSelector } from 'react-redux';
-import { addOverseerrTvShowCategory as addOverseerrCategory } from "../../../../store/actions/OverseerrClientSonarrActions"
-import OverseerrTvShowCategory from "./OverseerrTvShowCategory";
+import { addSeerrTvShowCategory as addSeerrCategory } from "../../../../store/actions/SeerrClientSonarrActions"
+import SeerrTvShowCategory from "./SeerrTvShowCategory";
 
 // reactstrap components
 import {
@@ -10,34 +10,34 @@ import {
 } from "reactstrap";
 
 
-function OverseerrTvShowCategoryList(props) {
+function SeerrTvShowCategoryList(props) {
 
   const reduxState = useSelector((state) => {
     return {
-      overseerr: state.tvShows.overseerr
+      seerr: state.tvShows.seerr
     }
   });
   const dispatch = useDispatch();
 
 
-  const createOverseerrCategory = () => {
+  const createSeerrCategory = () => {
     let newId = Math.floor((Math.random() * 900) + 1);
 
-    while (reduxState.overseerr.categories.map(x => x.id).includes(newId)) {
+    while (reduxState.seerr.categories.map(x => x.id).includes(newId)) {
       newId = Math.floor((Math.random() * 900) + 1);
     }
 
     let newCategory = {
       id: newId,
       name: "new-category",
-      serviceId: reduxState.overseerr.sonarrServiceSettings.sonarrServices.length > 0 ? reduxState.overseerr.sonarrServiceSettings.sonarrServices[0].id : -1,
+      serviceId: reduxState.seerr.sonarrServiceSettings.sonarrServices.length > 0 ? reduxState.seerr.sonarrServiceSettings.sonarrServices[0].id : -1,
       profileId: -1,
       rootFolder: "",
       tags: [],
       wasCreated: true
     };
 
-    dispatch(addOverseerrCategory(newCategory));
+    dispatch(addSeerrCategory(newCategory));
   };
 
   
@@ -46,7 +46,7 @@ function OverseerrTvShowCategoryList(props) {
     <>
       <hr className="my-4" />
       <h6 className="heading-small text-muted">
-        Overseerr Category Settings
+        Seerr Category Settings
       </h6>
       <div class="table-responsive mt-4 overflow-visible">
         <div>
@@ -58,16 +58,16 @@ function OverseerrTvShowCategoryList(props) {
               </tr>
             </thead>
             <tbody class="list">
-              {reduxState.overseerr.categories.map((category, key) => {
+              {reduxState.seerr.categories.map((category, key) => {
                 return (
                   <React.Fragment key={category.id}>
-                    <OverseerrTvShowCategory key={category.id} isSubmitted={props.isSubmitted} isSaving={props.isSaving} canConnect={props.canConnect} apiVersion={props.apiVersion} category={{ ...category }} />
+                    <SeerrTvShowCategory key={category.id} isSubmitted={props.isSubmitted} isSaving={props.isSaving} canConnect={props.canConnect} apiVersion={props.apiVersion} category={{ ...category }} />
                   </React.Fragment>)
               })}
               <tr>
                 <td className="text-right" colSpan="2">
                   <FormGroup className="form-group text-right mt-2">
-                    <button onClick={createOverseerrCategory} className="btn btn-icon btn-3 btn-success" type="button">
+                    <button onClick={createSeerrCategory} className="btn btn-icon btn-3 btn-success" type="button">
                       <span className="btn-inner--icon"><i className="fas fa-plus"></i></span>
                       <span className="btn-inner--text">Add new category</span>
                     </button>
@@ -83,4 +83,4 @@ function OverseerrTvShowCategoryList(props) {
   );
 }
 
-export default OverseerrTvShowCategoryList;
+export default SeerrTvShowCategoryList;

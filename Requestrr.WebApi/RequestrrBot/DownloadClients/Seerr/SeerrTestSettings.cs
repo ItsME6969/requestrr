@@ -1,6 +1,6 @@
-namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
+namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr
 {
-    public class OverseerrTestSettings
+    public class SeerrTestSettings
     {
         public string Hostname { get; set; } = string.Empty;
         public int Port { get; set; } = 5055;

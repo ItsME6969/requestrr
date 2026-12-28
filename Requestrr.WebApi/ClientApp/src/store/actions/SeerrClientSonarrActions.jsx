@@ -1,35 +1,35 @@
-import { setOverseerrClient } from "./OverseerrClientActions"
-export const OVERSEERR_SET_SONARR_SERVICE_SETTINGS = "tvShowClients:load_overseerr_profiles";
-export const OVERSEERR_LOAD_SONARR_SERVICE_SETTINGS = "tvShowClients:set_overseerr_profiles";
+import { setSeerrClient } from "./SeerrClientActions"
+export const SEERR_SET_SONARR_SERVICE_SETTINGS = "tvShowClients:load_seerr_profiles";
+export const SEERR_LOAD_SONARR_SERVICE_SETTINGS = "tvShowClients:set_seerr_profiles";
 
 export function isLoadingSonarrServiceSettings(isLoading) {
     return {
-        type: OVERSEERR_LOAD_SONARR_SERVICE_SETTINGS,
+        type: SEERR_LOAD_SONARR_SERVICE_SETTINGS,
         payload: isLoading
     };
 };
 
 export function setSonarrServiceSettings(sonarrServiceSettings) {
     return {
-        type: OVERSEERR_SET_SONARR_SERVICE_SETTINGS,
+        type: SEERR_SET_SONARR_SERVICE_SETTINGS,
         payload: sonarrServiceSettings
     };
 };
 
-export function addOverseerrTvShowCategory(category) {
+export function addSeerrTvShowCategory(category) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var categories = [...state.tvShows.overseerr.categories];
+        var categories = [...state.tvShows.seerr.categories];
         categories.push(category);
 
-        var overseerr = {
-            ...state.tvShows.overseerr,
+        var seerr = {
+            ...state.tvShows.seerr,
             categories: categories,
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -38,20 +38,20 @@ export function addOverseerrTvShowCategory(category) {
     };
 };
 
-export function removeOverseerrTvShowCategory(categoryId) {
+export function removeSeerrTvShowCategory(categoryId) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var categories = [...state.tvShows.overseerr.categories];
+        var categories = [...state.tvShows.seerr.categories];
         categories = categories.filter(x => x.id !== categoryId);
 
-        var overseerr = {
-            ...state.tvShows.overseerr,
+        var seerr = {
+            ...state.tvShows.seerr,
             categories: categories,
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -60,11 +60,11 @@ export function removeOverseerrTvShowCategory(categoryId) {
     };
 };
 
-export function setOverseerrTvShowCategory(categoryId, field, data) {
+export function setSeerrTvShowCategory(categoryId, field, data) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var categories = [...state.tvShows.overseerr.categories];
+        var categories = [...state.tvShows.seerr.categories];
 
         for (let index = 0; index < categories.length; index++) {
             if (categories[index].id === categoryId) {
@@ -87,7 +87,7 @@ export function setOverseerrTvShowCategory(categoryId, field, data) {
                 }
                 else if (field === "tags") {
                     const serviceId = category.serviceId;
-                    category.tags = (state.tvShows.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === serviceId) ? state.tvShows.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === serviceId)[0].tags : []).filter(x => data.includes(x.id)).map(x => x.id);
+                    category.tags = (state.tvShows.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === serviceId) ? state.tvShows.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === serviceId)[0].tags : []).filter(x => data.includes(x.id)).map(x => x.id);
                 }
                 else if (field === "is4K") {
                     category.is4K = data;
@@ -97,13 +97,13 @@ export function setOverseerrTvShowCategory(categoryId, field, data) {
             }
         }
 
-        var overseerr = {
-            ...state.tvShows.overseerr,
+        var seerr = {
+            ...state.tvShows.seerr,
             categories: categories,
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -116,13 +116,13 @@ export function setSonarrCategories(categories) {
     return (dispatch, getState) => {
 
         const state = getState();
-        var overseerr = {
-            ...state.tvShows.overseerr,
+        var seerr = {
+            ...state.tvShows.seerr,
             categories: [...categories],
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -131,12 +131,12 @@ export function setSonarrCategories(categories) {
     };
 };
 
-export function setOverseerrTvShowConnectionSettings(connectionSettings) {
+export function setSeerrTvShowConnectionSettings(connectionSettings) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var overseerr = {
-            ...state.tvShows.overseerr,
+        var seerr = {
+            ...state.tvShows.seerr,
             hostname: connectionSettings.hostname,
             port: connectionSettings.port,
             apiKey: connectionSettings.apiKey,
@@ -147,8 +147,8 @@ export function setOverseerrTvShowConnectionSettings(connectionSettings) {
             version: connectionSettings.version,
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -161,12 +161,12 @@ export function loadSonarrServiceSettings(forceReload) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var overseerr = state.tvShows.overseerr;
+        var seerr = state.tvShows.seerr;
 
-        if ((!overseerr.hasLoadedSonarrServiceSettings && !overseerr.isLoadinSonarrServiceSettings) || forceReload) {
+        if ((!seerr.hasLoadedSonarrServiceSettings && !seerr.isLoadinSonarrServiceSettings) || forceReload) {
             dispatch(isLoadingSonarrServiceSettings(true));
 
-            return fetch("../api/tvShows/overseerr/sonarr", {
+            return fetch("../api/tvShows/seerr/sonarr", {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
@@ -174,13 +174,13 @@ export function loadSonarrServiceSettings(forceReload) {
                     'Authorization': `Bearer ${state.user.token}`
                 },
                 body: JSON.stringify({
-                    "Hostname": overseerr.hostname,
-                    "Port": Number(overseerr.port),
-                    "ApiKey": overseerr.apiKey,
-                    "UseSSL": overseerr.useSSL,
-                    "UseMovieIssue": overseerr.UseMovieIssue,
-                    "UseTVIssue": overseerr.UseTVIssue,
-                    "Version": overseerr.version,
+                    "Hostname": seerr.hostname,
+                    "Port": Number(seerr.port),
+                    "ApiKey": seerr.apiKey,
+                    "UseSSL": seerr.useSSL,
+                    "UseMovieIssue": seerr.UseMovieIssue,
+                    "UseTVIssue": seerr.UseTVIssue,
+                    "Version": seerr.version,
                 })
             })
                 .then(data => {
@@ -212,11 +212,11 @@ export function loadSonarrServiceSettings(forceReload) {
     };
 };
 
-export function testOverseerrTvShowSettings(settings) {
+export function testSeerrTvShowSettings(settings) {
     return (dispatch, getState) => {
         const state = getState();
 
-        return fetch("../api/tvShows/overseerr/test", {
+        return fetch("../api/tvShows/seerr/test", {
             method: 'POST',
             headers: {
                 'Accept': 'application/json',
@@ -245,17 +245,17 @@ export function testOverseerrTvShowSettings(settings) {
     };
 };
 
-export function saveOverseerrTvShowClient(saveModel) {
+export function saveSeerrTvShowClient(saveModel) {
     return (dispatch, getState) => {
         const state = getState();
 
         var tvShows = {
-            DefaultApiUserID: saveModel.overseerr.defaultApiUserID,
-            TagRequestsWithDiscordUsername: saveModel.overseerr.tagRequestsWithDiscordUsername,
-            Categories: state.tvShows.overseerr.categories
+            DefaultApiUserID: saveModel.seerr.defaultApiUserID,
+            TagRequestsWithDiscordUsername: saveModel.seerr.tagRequestsWithDiscordUsername,
+            Categories: state.tvShows.seerr.categories
         }
 
-        return fetch("../api/tvShows/overseerr", {
+        return fetch("../api/tvShows/seerr", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -263,15 +263,15 @@ export function saveOverseerrTvShowClient(saveModel) {
                 'Authorization': `Bearer ${state.user.token}`
             },
             body: JSON.stringify({
-                'Hostname': saveModel.overseerr.hostname,
-                'Port': Number(saveModel.overseerr.port),
-                'ApiKey': saveModel.overseerr.apiKey,
+                'Hostname': saveModel.seerr.hostname,
+                'Port': Number(saveModel.seerr.port),
+                'ApiKey': saveModel.seerr.apiKey,
                 'Restrictions': saveModel.restrictions,
                 'TvShows': tvShows,
-                'UseSSL': saveModel.overseerr.useSSL,
-                "UseMovieIssue": saveModel.overseerr.useMovieIssue,
-                "UseTVIssue": saveModel.overseerr.useTVIssue,
-                'Version': saveModel.overseerr.version,
+                'UseSSL': saveModel.seerr.useSSL,
+                "UseMovieIssue": saveModel.seerr.useMovieIssue,
+                "UseTVIssue": saveModel.seerr.useTVIssue,
+                'Version': saveModel.seerr.version,
             })
         })
             .then(data => data.json())

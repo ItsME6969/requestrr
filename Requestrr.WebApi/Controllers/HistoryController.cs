@@ -1,7 +1,7 @@
 using System;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.History;
@@ -14,14 +14,14 @@ namespace Requestrr.WebApi.Controllers
     public class HistoryController : ControllerBase
     {
         private readonly HistoryRepository _historyRepository;
-        private readonly OverseerrClient _overseerrClient;
+        private readonly SeerrClient _seerrClient;
         private readonly RadarrClient _radarrClient;
         private readonly SonarrClient _sonarrClient;
 
-        public HistoryController(HistoryRepository historyRepository, OverseerrClient overseerrClient, RadarrClient radarrClient, SonarrClient sonarrClient)
+        public HistoryController(HistoryRepository historyRepository, SeerrClient seerrClient, RadarrClient radarrClient, SonarrClient sonarrClient)
         {
             _historyRepository = historyRepository;
-            _overseerrClient = overseerrClient;
+            _seerrClient = seerrClient;
             _radarrClient = radarrClient;
             _sonarrClient = sonarrClient;
         }
@@ -42,8 +42,8 @@ namespace Requestrr.WebApi.Controllers
                     continue;
                 }
 
-                var applicationBaseUrl = string.Equals(entry.Application, "Overseerr", StringComparison.OrdinalIgnoreCase)
-                    ? _overseerrClient.GetWebBaseUrl()
+                var applicationBaseUrl = string.Equals(entry.Application, "Seerr", StringComparison.OrdinalIgnoreCase)
+                    ? _seerrClient.GetWebBaseUrl()
                     : string.Equals(entry.Application, "Radarr", StringComparison.OrdinalIgnoreCase)
                         ? _radarrClient.GetWebBaseUrl()
                         : string.Equals(entry.Application, "Sonarr", StringComparison.OrdinalIgnoreCase)

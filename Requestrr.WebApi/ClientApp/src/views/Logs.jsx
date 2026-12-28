@@ -52,7 +52,7 @@ const sourceLabel = category => {
   if (!category) return "Application";
   if (category.startsWith("System.Net.Http.HttpClient.")) return "HTTP";
   if (category.startsWith("Microsoft.Hosting.") || category.startsWith("Microsoft.AspNetCore.")) return "System";
-  if (/Overseerr/i.test(category)) return "Overseerr";
+  if (/Seerr/i.test(category)) return "Seerr";
   if (/Discord|ChatBot/i.test(category)) return "Discord";
   if (/Sonarr/i.test(category)) return "Sonarr";
   if (/Radarr/i.test(category)) return "Radarr";

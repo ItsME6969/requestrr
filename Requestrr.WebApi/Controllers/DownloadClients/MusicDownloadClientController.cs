@@ -54,8 +54,8 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
                         otherCategories.Add(category.Name.ToLower());
                     }
                     break;
-                case "Overseerr":
-                    foreach (RequestrrBot.DownloadClients.Overseerr.OverseerrMovieCategory category in _downloadClientsSettings.Overseerr.Movies.Categories)
+                case "Seerr":
+                    foreach (RequestrrBot.DownloadClients.Seerr.SeerrMovieCategory category in _downloadClientsSettings.Seerr.Movies.Categories)
                     {
                         otherCategories.Add(category.Name.ToLower());
                     }
@@ -75,8 +75,8 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
                         otherCategories.Add(category.Name.ToLower());
                     }
                     break;
-                case "Overseerr":
-                    foreach (RequestrrBot.DownloadClients.Overseerr.OverseerrTvShowCategory category in _downloadClientsSettings.Overseerr.TvShows.Categories)
+                case "Seerr":
+                    foreach (RequestrrBot.DownloadClients.Seerr.SeerrTvShowCategory category in _downloadClientsSettings.Seerr.TvShows.Categories)
                     {
                         otherCategories.Add(category.Name.ToLower());
                     }

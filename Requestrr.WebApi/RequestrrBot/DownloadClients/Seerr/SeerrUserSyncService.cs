@@ -4,16 +4,16 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
+namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr
 {
-    public class OverseerrUserSyncService : BackgroundService
+    public class SeerrUserSyncService : BackgroundService
     {
-        private readonly OverseerrClient _overseerrClient;
-        private readonly ILogger<OverseerrUserSyncService> _logger;
+        private readonly SeerrClient _seerrClient;
+        private readonly ILogger<SeerrUserSyncService> _logger;
 
-        public OverseerrUserSyncService(OverseerrClient overseerrClient, ILogger<OverseerrUserSyncService> logger)
+        public SeerrUserSyncService(SeerrClient seerrClient, ILogger<SeerrUserSyncService> logger)
         {
-            _overseerrClient = overseerrClient;
+            _seerrClient = seerrClient;
             _logger = logger;
         }
 
@@ -32,14 +32,14 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
         {
             try
             {
-                await _overseerrClient.SyncExternalUsersAsync(cancellationToken);
+                await _seerrClient.SyncExternalUsersAsync(cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Unable to synchronize Discord users from Overseerr");
+                _logger.LogWarning(ex, "Unable to synchronize Discord users from Seerr");
             }
         }
     }

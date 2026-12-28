@@ -17,7 +17,7 @@ using Requestrr.WebApi.RequestrrBot.ChatClients.Discord;
 using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Ombi;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.Locale;
@@ -40,9 +40,9 @@ namespace Requestrr.WebApi.RequestrrBot
 
         public static Dictionary<CommandType, List<string>> CommandList { get => _commandList; }
 
-        public static Type Build(ILogger logger, DiscordSettings settings, RadarrSettingsProvider radarrSettingsProvider, SonarrSettingsProvider sonarrSettingsProvider, OverseerrSettingsProvider overseerrSettingsProvider, OmbiSettingsProvider ombiSettingsProvider, LidarrSettingsProvider lidarrSettingsProvider)
+        public static Type Build(ILogger logger, DiscordSettings settings, RadarrSettingsProvider radarrSettingsProvider, SonarrSettingsProvider sonarrSettingsProvider, SeerrSettingsProvider seerrSettingsProvider, OmbiSettingsProvider ombiSettingsProvider, LidarrSettingsProvider lidarrSettingsProvider)
         {
-            string code = GetCode(settings, radarrSettingsProvider.Provide(), sonarrSettingsProvider.Provide(), overseerrSettingsProvider.Provide(), ombiSettingsProvider.Provide(), lidarrSettingsProvider.Provider());
+            string code = GetCode(settings, radarrSettingsProvider.Provide(), sonarrSettingsProvider.Provide(), seerrSettingsProvider.Provide(), ombiSettingsProvider.Provide(), lidarrSettingsProvider.Provider());
             var tree = SyntaxFactory.ParseSyntaxTree(code);
             string fileName = $"{DLLFileName}-{Guid.NewGuid()}.dll";
 
@@ -102,7 +102,7 @@ namespace Requestrr.WebApi.RequestrrBot
             throw new Exception("Failed to build SlashCommands assembly.");
         }
 
-        private static string GetCode(DiscordSettings settings, RadarrSettings radarrSettings, SonarrSettings sonarrSettings, OverseerrSettings overseerrSettings, OmbiSettings ombiSettings, LidarrSettings lidarrSettings)
+        private static string GetCode(DiscordSettings settings, RadarrSettings radarrSettings, SonarrSettings sonarrSettings, SeerrSettings seerrSettings, OmbiSettings ombiSettings, LidarrSettings lidarrSettings)
         {
             //Build a list of commands being created
             _commandList = new Dictionary<CommandType, List<string>>
@@ -201,9 +201,9 @@ namespace Requestrr.WebApi.RequestrrBot
                 {
                     code = GenerateMovieCategories(radarrSettings.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray(), code, _commandList[CommandType.Movie], request, false);
                 }
-                else if (settings.MovieDownloadClient == DownloadClient.Overseerr && overseerrSettings.Movies.Categories.Any())
+                else if (settings.MovieDownloadClient == DownloadClient.Seerr && seerrSettings.Movies.Categories.Any())
                 {
-                    Category[] categories = overseerrSettings.Movies.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray();
+                    Category[] categories = seerrSettings.Movies.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray();
                     code = GenerateMovieCategories(categories, code, _commandList[CommandType.Movie], request, categories.Length == 0);
                 }
                 else
@@ -233,9 +233,9 @@ namespace Requestrr.WebApi.RequestrrBot
                 {
                     code = GenerateTvShowCategories(sonarrSettings.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray(), code, _commandList[CommandType.Tv], request, false);
                 }
-                else if (settings.TvShowDownloadClient == DownloadClient.Overseerr && overseerrSettings.TvShows.Categories.Any())
+                else if (settings.TvShowDownloadClient == DownloadClient.Seerr && seerrSettings.TvShows.Categories.Any())
                 {
-                    Category[] categories = overseerrSettings.TvShows.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray();
+                    Category[] categories = seerrSettings.TvShows.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray();
                     code = GenerateTvShowCategories(categories, code, _commandList[CommandType.Tv], request, categories.Length == 0);
                 }
                 else
@@ -274,19 +274,19 @@ namespace Requestrr.WebApi.RequestrrBot
             //Handle the removal of Issues if not needed
             if (
                 (
-                    !(settings.MovieDownloadClient == DownloadClient.Overseerr && overseerrSettings.UseMovieIssue) &&
+                    !(settings.MovieDownloadClient == DownloadClient.Seerr && seerrSettings.UseMovieIssue) &&
                     !(settings.MovieDownloadClient == DownloadClient.Ombi && ombiSettings.UseMovieIssue)
                 )
                 &&
                 (
-                    !(settings.TvShowDownloadClient == DownloadClient.Overseerr && overseerrSettings.UseTVIssue) &&
+                    !(settings.TvShowDownloadClient == DownloadClient.Seerr && seerrSettings.UseTVIssue) &&
                     !(settings.TvShowDownloadClient == DownloadClient.Ombi && ombiSettings.UseTVIssue)
                 )
             )
             {
                 //If movies and tv clients disabled, remove the commands
-                //Or if download clients is not Overseerr for both, remove.
-                //Or if overseerr does not have issues enabled for both TV and Movies, remove.
+                //Or if download clients is not Seerr for both, remove.
+                //Or if seerr does not have issues enabled for both TV and Movies, remove.
                 int beginIndex = code.IndexOf("[ISSUE_COMMAND_START]");
                 int endIndex = code.IndexOf("[ISSUE_COMMAND_END]") + "[ISSUE_COMMAND_END]".Length;
 
@@ -301,7 +301,7 @@ namespace Requestrr.WebApi.RequestrrBot
                 code = code.Replace("[ISSUE_COMMAND_END]", string.Empty);
 
                 if (
-                    (!overseerrSettings.UseMovieIssue || settings.MovieDownloadClient != DownloadClient.Overseerr) &&
+                    (!seerrSettings.UseMovieIssue || settings.MovieDownloadClient != DownloadClient.Seerr) &&
                     (!ombiSettings.UseMovieIssue || settings.MovieDownloadClient != DownloadClient.Ombi)
                 )
                 {
@@ -312,9 +312,9 @@ namespace Requestrr.WebApi.RequestrrBot
                     code = code.Replace(code.Substring(beginIndex, endIndex - beginIndex), string.Empty);
                     _commandList.Remove(CommandType.IssueMovie);
                 }
-                else if (overseerrSettings.UseMovieIssue && settings.MovieDownloadClient == DownloadClient.Overseerr && overseerrSettings.Movies.Categories.Any())
+                else if (seerrSettings.UseMovieIssue && settings.MovieDownloadClient == DownloadClient.Seerr && seerrSettings.Movies.Categories.Any())
                 {
-                    Category[] categories = overseerrSettings.Movies.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray();
+                    Category[] categories = seerrSettings.Movies.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray();
                     code = GenerateMovieIssueCategories(categories, code, _commandList[CommandType.IssueMovie], issue, categories.Length == 0);
                 }
                 else
@@ -327,7 +327,7 @@ namespace Requestrr.WebApi.RequestrrBot
                 }
 
                 if (
-                    (!overseerrSettings.UseTVIssue || settings.TvShowDownloadClient != DownloadClient.Overseerr) &&
+                    (!seerrSettings.UseTVIssue || settings.TvShowDownloadClient != DownloadClient.Seerr) &&
                     (!ombiSettings.UseTVIssue || settings.TvShowDownloadClient != DownloadClient.Ombi)
                 )
                 {
@@ -338,9 +338,9 @@ namespace Requestrr.WebApi.RequestrrBot
                     code = code.Replace(code.Substring(beginIndex, endIndex - beginIndex), string.Empty);
                     _commandList.Remove(CommandType.IssueTv);
                 }
-                else if (overseerrSettings.UseTVIssue && settings.TvShowDownloadClient == DownloadClient.Overseerr && overseerrSettings.TvShows.Categories.Any())
+                else if (seerrSettings.UseTVIssue && settings.TvShowDownloadClient == DownloadClient.Seerr && seerrSettings.TvShows.Categories.Any())
                 {
-                    Category[] categories = overseerrSettings.TvShows.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray();
+                    Category[] categories = seerrSettings.TvShows.Categories.Select(x => new Category { Id = x.Id, Name = x.Name }).ToArray();
                     code = GenerateTvShowIssueCategories(categories, code, _commandList[CommandType.IssueTv], issue, categories.Length == 0);
                 }
                 else

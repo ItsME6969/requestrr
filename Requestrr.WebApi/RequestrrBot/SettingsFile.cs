@@ -71,8 +71,47 @@ namespace Requestrr.WebApi.RequestrrBot
                     insertCommand.ExecuteNonQuery();
                 }
 
-                _cachedSettings = JObject.Parse(payload);
+                var settingsJson = JObject.Parse(payload);
+                if (MigrateSeerrSettings(settingsJson))
+                {
+                    payload = JsonConvert.SerializeObject(settingsJson);
+
+                    using var updateCommand = connection.CreateCommand();
+                    updateCommand.CommandText = "UPDATE Settings SET Payload = $payload, UpdatedAt = $updatedAt WHERE Id = 1";
+                    updateCommand.Parameters.AddWithValue("$payload", payload);
+                    updateCommand.Parameters.AddWithValue("$updatedAt", DateTime.UtcNow.ToString("O"));
+                    updateCommand.ExecuteNonQuery();
+                }
+
+                _cachedSettings = settingsJson;
             }
+        }
+
+        private static bool MigrateSeerrSettings(JObject settingsJson)
+        {
+            var changed = false;
+            var downloadClients = settingsJson["DownloadClients"] as JObject;
+
+            if (downloadClients != null
+                && downloadClients["Overseerr"] != null
+                && downloadClients["Seerr"] == null)
+            {
+                downloadClients["Seerr"] = downloadClients["Overseerr"];
+                downloadClients.Remove("Overseerr");
+                changed = true;
+            }
+
+            foreach (var sectionName in new[] { "Movies", "TvShows" })
+            {
+                var section = settingsJson[sectionName] as JObject;
+                if (section?["Client"]?.ToString().Equals("Overseerr", StringComparison.InvariantCultureIgnoreCase) == true)
+                {
+                    section["Client"] = "Seerr";
+                    changed = true;
+                }
+            }
+
+            return changed;
         }
 
         public static dynamic Read()

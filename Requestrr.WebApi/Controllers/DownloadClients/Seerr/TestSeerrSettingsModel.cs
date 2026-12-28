@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Requestrr.WebApi.Controllers.DownloadClients.Overseerr
+namespace Requestrr.WebApi.Controllers.DownloadClients.Seerr
 {
-    public class TestOverseerrSettingsModel
+    public class TestSeerrSettingsModel
     {
         [Required]
         public string Hostname { get; set; }

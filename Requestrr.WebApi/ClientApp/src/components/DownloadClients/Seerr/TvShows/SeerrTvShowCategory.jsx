@@ -3,9 +3,9 @@ import {useEffect, useState, useRef, useMemo} from "react";
 import { Oval } from 'react-loader-spinner'
 import { useDispatch, useSelector } from 'react-redux';
 import { Alert } from "reactstrap";
-import { loadSonarrServiceSettings as loadServiceSettings } from "../../../../store/actions/OverseerrClientSonarrActions"
-import { setOverseerrTvShowCategory as setOverseerrCategory } from "../../../../store/actions/OverseerrClientSonarrActions"
-import { removeOverseerrTvShowCategory as removeOverseerrCategory } from "../../../../store/actions/OverseerrClientSonarrActions"
+import { loadSonarrServiceSettings as loadServiceSettings } from "../../../../store/actions/SeerrClientSonarrActions"
+import { setSeerrTvShowCategory as setSeerrCategory } from "../../../../store/actions/SeerrClientSonarrActions"
+import { removeSeerrTvShowCategory as removeSeerrCategory } from "../../../../store/actions/SeerrClientSonarrActions"
 import ValidatedTextbox from "../../../Inputs/ValidatedTextbox"
 import Dropdown from "../../../Inputs/Dropdown"
 import MultiDropdown from "../../../Inputs/MultiDropdown"
@@ -19,7 +19,7 @@ import {
 } from "reactstrap";
 
 
-function OverseerrTvShowCategory(props) {
+function SeerrTvShowCategory(props) {
   const [nameErrorMessage, setNameErrorMessage] = useState("");
   const [isNameValid, setIsNameValid] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
@@ -28,7 +28,7 @@ function OverseerrTvShowCategory(props) {
 
   const reduxState = useSelector((state) => {
     return {
-      overseerr: state.tvShows.overseerr,
+      seerr: state.tvShows.seerr,
       otherCategories: state.tvShows.otherCategories
     }
   });
@@ -50,8 +50,8 @@ function OverseerrTvShowCategory(props) {
     const prevProps = propRef?.past;
     propRef.past = props;
 
-    let previousNames = prevState === undefined ? [] : prevState.overseerr.categories.map(x => x.name);
-    let currentNames = reduxState.overseerr.categories.map(x => x.name);
+    let previousNames = prevState === undefined ? [] : prevState.seerr.categories.map(x => x.name);
+    let currentNames = reduxState.seerr.categories.map(x => x.name);
 
     if (!(previousNames.length === currentNames.length && currentNames.every((value, index) => previousNames[index] === value))) {
       validateName(props.category.name)
@@ -81,7 +81,7 @@ function OverseerrTvShowCategory(props) {
       newNameErrorMessage = "A category name is required.";
       newIsNameValid = false;
     } else if (/^[\w-]{1,32}$/.test(value)) {
-      if (reduxState.overseerr.categories.map(x => x.id).includes(props.category.id) && reduxState.overseerr.categories.filter(c => typeof c.id !== 'undefined' && c.id !== props.category.id && c.name.toLowerCase().trim() === value.toLowerCase().trim()).length > 0) {
+      if (reduxState.seerr.categories.map(x => x.id).includes(props.category.id) && reduxState.seerr.categories.filter(c => typeof c.id !== 'undefined' && c.id !== props.category.id && c.name.toLowerCase().trim() === value.toLowerCase().trim()).length > 0) {
         newNameErrorMessage = "All categories must have different names.";
         newIsNameValid = false;
       } else if (reduxState.otherCategories.filter(c => c.toLowerCase().trim() === value.toLowerCase().trim()).length > 0) {
@@ -103,27 +103,27 @@ function OverseerrTvShowCategory(props) {
 
 
   const setCategory = (fieldChanged, data) => {
-    dispatch(setOverseerrCategory(props.category.id, fieldChanged, data));
+    dispatch(setSeerrCategory(props.category.id, fieldChanged, data));
   };
 
   const deleteCategory = () => {
     setIsOpen(false);
-    setTimeout(() => dispatch(removeOverseerrCategory(props.category.id), 150));
+    setTimeout(() => dispatch(removeSeerrCategory(props.category.id), 150));
   };
   
   
   const disableLanguageSelection = useMemo(() => {
-      if (reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId))
-          return reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].languageProfiles === null;
+      if (reduxState.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId))
+          return reduxState.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].languageProfiles === null;
 
       return false;
-  }, [props.category.serviceId, reduxState.overseerr.sonarrServiceSettings.sonarrServices]);
+  }, [props.category.serviceId, reduxState.seerr.sonarrServiceSettings.sonarrServices]);
   
   const languageProfiles = useMemo(() => {
       if (disableLanguageSelection)
           return [];
 
-      return reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].languageProfiles.map(x => { return { name: x.name, value: x.id } }) : [];
+      return reduxState.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].languageProfiles.map(x => { return { name: x.name, value: x.id } }) : [];
   }, [disableLanguageSelection, props.category.serviceId]);
 
 
@@ -139,7 +139,7 @@ function OverseerrTvShowCategory(props) {
           </div>
         </th>
         <td class="text-right">
-          <button onClick={() => setIsOpen(!isOpen)} disabled={isOpen && (!isNameValid || !reduxState.overseerr.isSonarrServiceSettingsValid)} className="btn btn-icon btn-3 btn-info" type="button">
+          <button onClick={() => setIsOpen(!isOpen)} disabled={isOpen && (!isNameValid || !reduxState.seerr.isSonarrServiceSettingsValid)} className="btn btn-icon btn-3 btn-info" type="button">
             <span className="btn-inner--icon"><i class="fas fa-edit"></i></span>
             <span className="btn-inner--text">Edit</span>
           </button>
@@ -167,12 +167,12 @@ function OverseerrTvShowCategory(props) {
                     <Dropdown
                       name="Sonarr Instance"
                       value={props.category.serviceId}
-                      items={reduxState.overseerr.sonarrServiceSettings.sonarrServices.map(x => { return { name: x.name, value: x.id } })}
+                      items={reduxState.seerr.sonarrServiceSettings.sonarrServices.map(x => { return { name: x.name, value: x.id } })}
                       onChange={newServiceId => setCategory("serviceId", newServiceId)} />
                     <button className="btn btn-icon btn-3 btn-default" onClick={() => dispatch(loadServiceSettings(true))} disabled={!props.canConnect} type="button">
                       <span className="btn-inner--icon">
                         {
-                          reduxState.overseerr.isLoadinSonarrServiceSettings ? (
+                          reduxState.seerr.isLoadinSonarrServiceSettings ? (
                             <Oval
                               wrapperClass="loader"
                               type="Oval"
@@ -186,7 +186,7 @@ function OverseerrTvShowCategory(props) {
                     </button>
                   </div>
                   {
-                    reduxState.overseerr.sonarrServiceSettings.sonarrServices.length === 0 ? (
+                    reduxState.seerr.sonarrServiceSettings.sonarrServices.length === 0 ? (
                       <Alert className="mt-3 mb-0 text-wrap " color="warning">
                         <strong>Could not find any sonarr instances.</strong>
                       </Alert>)
@@ -200,12 +200,12 @@ function OverseerrTvShowCategory(props) {
                     <Dropdown
                       name="Path"
                       value={props.category.rootFolder}
-                      items={reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].rootPaths.map(x => { return { name: x.name, value: x.name } }) : []}
+                      items={reduxState.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].rootPaths.map(x => { return { name: x.name, value: x.name } }) : []}
                       onChange={newRootFolder => setCategory("rootFolder", newRootFolder)} />
                     <button className="btn btn-icon btn-3 btn-default" onClick={() => dispatch(loadServiceSettings(true))} disabled={!props.canConnect} type="button">
                       <span className="btn-inner--icon">
                         {
-                          reduxState.overseerr.isLoadinSonarrServiceSettings ? (
+                          reduxState.seerr.isLoadinSonarrServiceSettings ? (
                             <Oval
                               wrapperClass="loader"
                               type="Oval"
@@ -219,7 +219,7 @@ function OverseerrTvShowCategory(props) {
                     </button>
                   </div>
                   {
-                    (reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].rootPaths.map(x => { return { name: x.name, value: x.name } }) : []).length === 0 ? (
+                    (reduxState.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].rootPaths.map(x => { return { name: x.name, value: x.name } }) : []).length === 0 ? (
                       <Alert className="mt-3 mb-0 text-wrap " color="warning">
                         <strong>Could not find any paths.</strong>
                       </Alert>)
@@ -231,12 +231,12 @@ function OverseerrTvShowCategory(props) {
                     <Dropdown
                       name="Profile"
                       value={props.category.profileId}
-                      items={reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].profiles.map(x => { return { name: x.name, value: x.id } }) : []}
+                      items={reduxState.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].profiles.map(x => { return { name: x.name, value: x.id } }) : []}
                       onChange={newProfileId => setCategory("profileId", newProfileId)} />
                     <button className="btn btn-icon btn-3 btn-default" onClick={() => dispatch(loadServiceSettings(true))} disabled={!props.canConnect} type="button">
                       <span className="btn-inner--icon">
                         {
-                          reduxState.overseerr.isLoadinSonarrServiceSettings ? (
+                          reduxState.seerr.isLoadinSonarrServiceSettings ? (
                             <Oval
                               wrapperClass="loader"
                               type="Oval"
@@ -250,7 +250,7 @@ function OverseerrTvShowCategory(props) {
                     </button>
                   </div>
                   {
-                    (reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].profiles.map(x => { return { name: x.name, value: x.id } }) : []).length === 0 ? (
+                    (reduxState.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].profiles.map(x => { return { name: x.name, value: x.id } }) : []).length === 0 ? (
                       <Alert className="mt-3 mb-0 text-wrap " color="warning">
                         <strong>Could not find any profiles.</strong>
                       </Alert>)
@@ -270,7 +270,7 @@ function OverseerrTvShowCategory(props) {
                     <button className="btn btn-icon btn-3 btn-default" onClick={() => dispatch(loadServiceSettings(true))} disabled={!props.canConnect || disableLanguageSelection} type="button">
                       <span className="btn-inner--icon">
                         {
-                          reduxState.overseerr.isLoadinSonarrServiceSettings ? (
+                          reduxState.seerr.isLoadinSonarrServiceSettings ? (
                             <Oval
                               wrapperClass="loader"
                               type="Oval"
@@ -296,13 +296,13 @@ function OverseerrTvShowCategory(props) {
                     <MultiDropdown
                       name="Tags"
                       placeholder=""
-                      selectedItems={(reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].tags : []).filter(x => props.category.tags.includes(x.id))}
-                      items={reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].tags : []}
+                      selectedItems={(reduxState.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].tags : []).filter(x => props.category.tags.includes(x.id))}
+                      items={reduxState.seerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.seerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].tags : []}
                       onChange={newTags => setCategory("tags", newTags.map(x => x.id))} />
                     <button className="btn btn-icon btn-3 btn-default" onClick={() => dispatch(loadServiceSettings(true))} disabled={!props.canConnect} type="button">
                       <span className="btn-inner--icon">
                         {
-                          reduxState.overseerr.isLoadinSonarrServiceSettings ? (
+                          reduxState.seerr.isLoadinSonarrServiceSettings ? (
                             <Oval
                               wrapperClass="loader"
                               type="Oval"
@@ -316,9 +316,9 @@ function OverseerrTvShowCategory(props) {
                     </button>
                   </div>
                   {
-                    !reduxState.overseerr.isSonarrServiceSettingsValid ? (
+                    !reduxState.seerr.isSonarrServiceSettingsValid ? (
                       <Alert className="mt-3 mb-4 text-wrap " color="warning">
-                        <strong>Could not load tags, cannot reach Overseerr.</strong>
+                        <strong>Could not load tags, cannot reach Seerr.</strong>
                       </Alert>)
                       : null
                   }
@@ -358,4 +358,4 @@ function OverseerrTvShowCategory(props) {
   );
 }
 
-export default OverseerrTvShowCategory;
+export default SeerrTvShowCategory;

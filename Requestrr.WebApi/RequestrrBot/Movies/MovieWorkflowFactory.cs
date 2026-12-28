@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 using Requestrr.WebApi.RequestrrBot.ChatClients.Discord;
 using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Ombi;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.Notifications;
 using Requestrr.WebApi.RequestrrBot.Notifications.Movies;
@@ -19,7 +19,7 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
     {
         private readonly DiscordSettingsProvider _settingsProvider;
         private readonly MovieNotificationsRepository _notificationsRepository;
-        private OverseerrClient _overseerrClient;
+        private SeerrClient _seerrClient;
         private OmbiClient _ombiDownloadClient;
         private RadarrClient _radarrDownloadClient;
         private readonly HistoryRepository _historyRepository;
@@ -27,24 +27,24 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
         public MovieWorkflowFactory(
             DiscordSettingsProvider settingsProvider,
             MovieNotificationsRepository notificationsRepository,
-            OverseerrClient overseerrClient,
+            SeerrClient seerrClient,
             OmbiClient ombiDownloadClient,
             RadarrClient radarrDownloadClient)
-            : this(settingsProvider, notificationsRepository, overseerrClient, ombiDownloadClient, radarrDownloadClient, null)
+            : this(settingsProvider, notificationsRepository, seerrClient, ombiDownloadClient, radarrDownloadClient, null)
         {
         }
 
         public MovieWorkflowFactory(
             DiscordSettingsProvider settingsProvider,
             MovieNotificationsRepository notificationsRepository,
-            OverseerrClient overseerrClient,
+            SeerrClient seerrClient,
             OmbiClient ombiDownloadClient,
             RadarrClient radarrDownloadClient,
             HistoryRepository historyRepository)
         {
             _settingsProvider = settingsProvider;
             _notificationsRepository = notificationsRepository;
-            _overseerrClient = overseerrClient;
+            _seerrClient = seerrClient;
             _ombiDownloadClient = ombiDownloadClient;
             _radarrDownloadClient = radarrDownloadClient;
             _historyRepository = historyRepository;
@@ -79,8 +79,8 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
             var settings = _settingsProvider.Provide();
             if (settings.MovieDownloadClient == DownloadClient.Radarr)
                 return new RadarrSettingsProvider().Provide().Categories.FirstOrDefault()?.Id ?? 99999;
-            if (settings.MovieDownloadClient == DownloadClient.Overseerr)
-                return new OverseerrSettingsProvider().Provide().Movies.Categories.FirstOrDefault()?.Id ?? 99999;
+            if (settings.MovieDownloadClient == DownloadClient.Seerr)
+                return new SeerrSettingsProvider().Provide().Movies.Categories.FirstOrDefault()?.Id ?? 99999;
             return 99999;
         }
 
@@ -165,9 +165,9 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
             {
                 return _ombiDownloadClient as T;
             }
-            else if (settings.MovieDownloadClient == DownloadClient.Overseerr)
+            else if (settings.MovieDownloadClient == DownloadClient.Seerr)
             {
-                return _overseerrClient as T;
+                return _seerrClient as T;
             }
             else
             {
@@ -177,8 +177,8 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
 
         private string GetApplicationBaseUrl(DiscordSettings settings)
         {
-            if (settings.MovieDownloadClient == DownloadClient.Overseerr)
-                return _overseerrClient.GetWebBaseUrl();
+            if (settings.MovieDownloadClient == DownloadClient.Seerr)
+                return _seerrClient.GetWebBaseUrl();
             if (settings.MovieDownloadClient == DownloadClient.Radarr)
                 return _radarrDownloadClient.GetWebBaseUrl();
             return null;

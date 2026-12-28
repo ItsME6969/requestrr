@@ -22,11 +22,11 @@ import { getSettings } from "../store/actions/MovieClientsActions"
 import { saveDisabledClient } from "../store/actions/MovieClientsActions"
 import { saveRadarrClient } from "../store/actions/RadarrClientActions"
 import { saveOmbiClient } from "../store/actions/MovieClientsActions"
-import { saveOverseerrMovieClient as saveOverseerrClient } from "../store/actions/OverseerrClientRadarrActions"
+import { saveSeerrMovieClient as saveSeerrClient } from "../store/actions/SeerrClientRadarrActions"
 import Dropdown from "../components/Inputs/Dropdown"
 import Radarr from "../components/DownloadClients/Radarr/Radarr"
 import Ombi from "../components/DownloadClients/Ombi"
-import Overseerr from "../components/DownloadClients/Overseerr/Movies/OverseerrMovie"
+import Seerr from "../components/DownloadClients/Seerr/Movies/SeerrMovie"
 
 // reactstrap components
 import {
@@ -55,8 +55,8 @@ function Movies(props) {
   const [isRadarrValid, setIsRadarrValid] = useState(false);
   const [ombi, setOmbi] = useState({});
   const [isOmbiValid, setIsOmbiValid] = useState(false);
-  const [overseerr, setOverseerr] = useState({});
-  const [isOverseerrValid, setIsOverseerrValid] = useState(false);
+  const [seerr, setSeerr] = useState({});
+  const [isSeerrValid, setIsSeerrValid] = useState(false);
 
 
   const reduxState = useSelector((state) => {
@@ -74,7 +74,7 @@ function Movies(props) {
         setClient(data.payload.client);
         setRadarr(data.payload.radarr);
         setOmbi(data.payload.ombi);
-        setOverseerr(data.payload.overseerr);
+        setSeerr(data.payload.seerr);
       });
   }, []);
  
@@ -89,8 +89,8 @@ function Movies(props) {
           && isRadarrValid)
         || (client === "Ombi"
           && isOmbiValid)
-        || (client === "Overseerr"
-          && isOverseerrValid)
+        || (client === "Seerr"
+          && isSeerrValid)
       )) {
         setIsSaving(true);
 
@@ -104,9 +104,9 @@ function Movies(props) {
             ombi: ombi,
           }));
         }
-        else if (client === "Overseerr") {
-          saveAction = dispatch(saveOverseerrClient({
-            overseerr: overseerr,
+        else if (client === "Seerr") {
+          saveAction = dispatch(saveSeerrClient({
+            seerr: seerr,
           }));
         }
         else if (client === "Radarr") {
@@ -154,7 +154,7 @@ function Movies(props) {
   const onClientChange = () => {
     setRadarr(reduxState.settings.radarr);
     setOmbi(reduxState.settings.ombi);
-    setOverseerr(reduxState.settings.overseerr);
+    setSeerr(reduxState.settings.seerr);
     setSaveAttempted(false);
     setIsSubmitted(false);
   }
@@ -192,7 +192,7 @@ function Movies(props) {
                         <Dropdown
                           name="Download Client"
                           value={client}
-                          items={[{ name: "Disabled", value: "Disabled" }, { name: "Radarr", value: "Radarr" }, { name: "Overseerr", value: "Overseerr" }, { name: "Ombi", value: "Ombi" }]}
+                          items={[{ name: "Disabled", value: "Disabled" }, { name: "Radarr", value: "Radarr" }, { name: "Seerr", value: "Seerr" }, { name: "Ombi", value: "Ombi" }]}
                           onChange={newClient => { setClient(newClient); onClientChange(); }} />
                       </Col>
                     </Row>
@@ -220,9 +220,9 @@ function Movies(props) {
                             : null
                         }
                         {
-                          client === "Overseerr"
+                          client === "Seerr"
                             ? <>
-                              <Overseerr onChange={newOverseerr => setOverseerr(newOverseerr)} onValidate={newIsOverseerrValid => setIsOverseerrValid(newIsOverseerrValid)} isSubmitted={isSubmitted} isSaving={isSaving} />
+                              <Seerr onChange={newSeerr => setSeerr(newSeerr)} onValidate={newIsSeerrValid => setIsSeerrValid(newIsSeerrValid)} isSubmitted={isSubmitted} isSaving={isSaving} />
                             </>
                             : null
                         }

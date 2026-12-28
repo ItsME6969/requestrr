@@ -1,35 +1,35 @@
-import { setOverseerrClient } from "./OverseerrClientActions"
-export const OVERSEERR_SET_RADARR_SERVICE_SETTINGS = "movieClients:load_overseerr_profiles";
-export const OVERSEERR_LOAD_RADARR_SERVICE_SETTINGS = "movieClients:set_overseerr_profiles";
+import { setSeerrClient } from "./SeerrClientActions"
+export const SEERR_SET_RADARR_SERVICE_SETTINGS = "movieClients:load_seerr_profiles";
+export const SEERR_LOAD_RADARR_SERVICE_SETTINGS = "movieClients:set_seerr_profiles";
 
 export function isLoadingRadarrServiceSettings(isLoading) {
     return {
-        type: OVERSEERR_LOAD_RADARR_SERVICE_SETTINGS,
+        type: SEERR_LOAD_RADARR_SERVICE_SETTINGS,
         payload: isLoading
     };
 };
 
 export function setRadarrServiceSettings(radarrServiceSettings) {
     return {
-        type: OVERSEERR_SET_RADARR_SERVICE_SETTINGS,
+        type: SEERR_SET_RADARR_SERVICE_SETTINGS,
         payload: radarrServiceSettings
     };
 };
 
-export function addOverseerrMovieCategory(category) {
+export function addSeerrMovieCategory(category) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var categories = [...state.movies.overseerr.categories];
+        var categories = [...state.movies.seerr.categories];
         categories.push(category);
 
-        var overseerr = {
-            ...state.movies.overseerr,
+        var seerr = {
+            ...state.movies.seerr,
             categories: categories,
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -38,20 +38,20 @@ export function addOverseerrMovieCategory(category) {
     };
 };
 
-export function removeOverseerrMovieCategory(categoryId) {
+export function removeSeerrMovieCategory(categoryId) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var categories = [...state.movies.overseerr.categories];
+        var categories = [...state.movies.seerr.categories];
         categories = categories.filter(x => x.id !== categoryId);
 
-        var overseerr = {
-            ...state.movies.overseerr,
+        var seerr = {
+            ...state.movies.seerr,
             categories: categories,
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -60,11 +60,11 @@ export function removeOverseerrMovieCategory(categoryId) {
     };
 };
 
-export function setOverseerrMovieCategory(categoryId, field, data) {
+export function setSeerrMovieCategory(categoryId, field, data) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var categories = [...state.movies.overseerr.categories];
+        var categories = [...state.movies.seerr.categories];
 
         for (let index = 0; index < categories.length; index++) {
             if (categories[index].id === categoryId) {
@@ -84,7 +84,7 @@ export function setOverseerrMovieCategory(categoryId, field, data) {
                 }
                 else if (field === "tags") {
                     const serviceId = category.serviceId;
-                    category.tags = (state.movies.overseerr.radarrServiceSettings.radarrServices.some(x => x.id === serviceId) ? state.movies.overseerr.radarrServiceSettings.radarrServices.filter(x => x.id === serviceId)[0].tags : []).filter(x => data.includes(x.id)).map(x => x.id);
+                    category.tags = (state.movies.seerr.radarrServiceSettings.radarrServices.some(x => x.id === serviceId) ? state.movies.seerr.radarrServiceSettings.radarrServices.filter(x => x.id === serviceId)[0].tags : []).filter(x => data.includes(x.id)).map(x => x.id);
                 }
                 else if (field === "is4K") {
                     category.is4K = data;
@@ -94,13 +94,13 @@ export function setOverseerrMovieCategory(categoryId, field, data) {
             }
         }
 
-        var overseerr = {
-            ...state.movies.overseerr,
+        var seerr = {
+            ...state.movies.seerr,
             categories: categories,
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -113,13 +113,13 @@ export function setRadarrCategories(categories) {
     return (dispatch, getState) => {
 
         const state = getState();
-        var overseerr = {
-            ...state.movies.overseerr,
+        var seerr = {
+            ...state.movies.seerr,
             categories: [...categories],
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -128,12 +128,12 @@ export function setRadarrCategories(categories) {
     };
 };
 
-export function setOverseerrMovieConnectionSettings(connectionSettings) {
+export function setSeerrMovieConnectionSettings(connectionSettings) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var overseerr = {
-            ...state.movies.overseerr,
+        var seerr = {
+            ...state.movies.seerr,
             hostname: connectionSettings.hostname,
             port: connectionSettings.port,
             apiKey: connectionSettings.apiKey,
@@ -144,8 +144,8 @@ export function setOverseerrMovieConnectionSettings(connectionSettings) {
             version: connectionSettings.version,
         };
 
-        dispatch(setOverseerrClient({
-            overseerr: overseerr
+        dispatch(setSeerrClient({
+            seerr: seerr
         }));
 
         return new Promise((resolve, reject) => {
@@ -158,12 +158,12 @@ export function loadRadarrServiceSettings(forceReload) {
     return (dispatch, getState) => {
         const state = getState();
 
-        var overseerr = state.movies.overseerr;
+        var seerr = state.movies.seerr;
 
-        if ((!overseerr.hasLoadedRadarrServiceSettings && !overseerr.isLoadinRadarrServiceSettings) || forceReload) {
+        if ((!seerr.hasLoadedRadarrServiceSettings && !seerr.isLoadinRadarrServiceSettings) || forceReload) {
             dispatch(isLoadingRadarrServiceSettings(true));
 
-            return fetch("../api/movies/overseerr/radarr", {
+            return fetch("../api/movies/seerr/radarr", {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
@@ -171,13 +171,13 @@ export function loadRadarrServiceSettings(forceReload) {
                     'Authorization': `Bearer ${state.user.token}`
                 },
                 body: JSON.stringify({
-                    "Hostname": overseerr.hostname,
-                    "Port": Number(overseerr.port),
-                    "ApiKey": overseerr.apiKey,
-                    "UseSSL": overseerr.useSSL,
-                    "UseMovieIssue": overseerr.useMovieIssue,
-                    "UseTVIssue": overseerr.useTVIssue,
-                    "Version": overseerr.version,
+                    "Hostname": seerr.hostname,
+                    "Port": Number(seerr.port),
+                    "ApiKey": seerr.apiKey,
+                    "UseSSL": seerr.useSSL,
+                    "UseMovieIssue": seerr.useMovieIssue,
+                    "UseTVIssue": seerr.useTVIssue,
+                    "Version": seerr.version,
                 })
             })
                 .then(data => {
@@ -209,11 +209,11 @@ export function loadRadarrServiceSettings(forceReload) {
     };
 };
 
-export function testOverseerrMovieSettings(settings) {
+export function testSeerrMovieSettings(settings) {
     return (dispatch, getState) => {
         const state = getState();
 
-        return fetch("../api/movies/overseerr/test", {
+        return fetch("../api/movies/seerr/test", {
             method: 'POST',
             headers: {
                 'Accept': 'application/json',
@@ -242,17 +242,17 @@ export function testOverseerrMovieSettings(settings) {
     };
 };
 
-export function saveOverseerrMovieClient(saveModel) {
+export function saveSeerrMovieClient(saveModel) {
     return (dispatch, getState) => {
         const state = getState();
 
         var movies = {
-            DefaultApiUserID: saveModel.overseerr.defaultApiUserID,
-            TagRequestsWithDiscordUsername: saveModel.overseerr.tagRequestsWithDiscordUsername,
-            Categories: state.movies.overseerr.categories
+            DefaultApiUserID: saveModel.seerr.defaultApiUserID,
+            TagRequestsWithDiscordUsername: saveModel.seerr.tagRequestsWithDiscordUsername,
+            Categories: state.movies.seerr.categories
         }
 
-        return fetch("../api/movies/overseerr", {
+        return fetch("../api/movies/seerr", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -260,14 +260,14 @@ export function saveOverseerrMovieClient(saveModel) {
                 'Authorization': `Bearer ${state.user.token}`
             },
             body: JSON.stringify({
-                'Hostname': saveModel.overseerr.hostname,
-                'Port': Number(saveModel.overseerr.port),
-                'ApiKey': saveModel.overseerr.apiKey,
+                'Hostname': saveModel.seerr.hostname,
+                'Port': Number(saveModel.seerr.port),
+                'ApiKey': saveModel.seerr.apiKey,
                 'Movies': movies,
-                'UseSSL': saveModel.overseerr.useSSL,
-                'UseMovieIssue': saveModel.overseerr.useMovieIssue,
-                'UseTVIssue': saveModel.overseerr.useTVIssue,
-                'Version': saveModel.overseerr.version,
+                'UseSSL': saveModel.seerr.useSSL,
+                'UseMovieIssue': saveModel.seerr.useMovieIssue,
+                'UseTVIssue': saveModel.seerr.useTVIssue,
+                'Version': saveModel.seerr.version,
             })
         })
             .then(data => data.json())

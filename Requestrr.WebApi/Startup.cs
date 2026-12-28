@@ -19,7 +19,7 @@ using Requestrr.WebApi.RequestrrBot;
 using Requestrr.WebApi.RequestrrBot.TvShows;
 using Microsoft.Extensions.FileProviders;
 using System.IO;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Microsoft.AspNetCore.Authentication;
 using Requestrr.WebApi.Controllers.Configuration;
 using Requestrr.WebApi.Controllers.DownloadClients;
@@ -120,7 +120,7 @@ namespace Requestrr.WebApi
             }
 
             services.AddSingleton<OmbiClient, OmbiClient>();
-            services.AddSingleton<OverseerrClient, OverseerrClient>();
+            services.AddSingleton<SeerrClient, SeerrClient>();
             services.AddSingleton<RadarrClient, RadarrClient>();
             services.AddSingleton<SonarrClient, SonarrClient>();
             services.AddSingleton<DiscordSettingsProvider>();
@@ -128,12 +128,12 @@ namespace Requestrr.WebApi
             services.AddSingleton<MoviesSettingsProvider>();
             services.AddSingleton<MusicSettingsProvider>();
             services.AddSingleton<OmbiSettingsProvider>();
-            services.AddSingleton<OverseerrSettingsProvider>();
-            services.AddSingleton<OverseerrUserMappingStore>();
+            services.AddSingleton<SeerrSettingsProvider>();
+            services.AddSingleton<SeerrUserMappingStore>();
             services.AddSingleton<LogStore>();
             services.AddHostedService<SqliteMaintenanceService>();
             services.AddSingleton<ILoggerProvider, PersistentLogProvider>();
-            services.AddHostedService<OverseerrUserSyncService>();
+            services.AddHostedService<SeerrUserSyncService>();
             services.AddSingleton<BotClientSettingsProvider>();
             services.AddSingleton<ChatClientsSettingsProvider>();
             services.AddSingleton<DownloadClientsSettingsProvider>();

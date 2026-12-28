@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Requestrr.WebApi.Controllers.DownloadClients.Ombi;
 using Requestrr.WebApi.Controllers.DownloadClients.Radarr;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 
 namespace Requestrr.WebApi.Controllers.DownloadClients
 {
@@ -17,7 +17,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
         public OmbiMovieSettings Ombi { get; set; }
 
         [Required]
-        public OverseerrSettings Overseerr { get; set; }
+        public SeerrSettings Seerr { get; set; }
 
         [Required]
         public string[] OtherCategories { get; set; }

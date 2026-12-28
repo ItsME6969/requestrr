@@ -1,7 +1,7 @@
 export const GET_SETTINGS = "tvShowsClients:get_settings";
 export const SET_DISABLED_CLIENT = "tvShowsClients:set_disabled_client";
 export const SET_OMBI_CLIENT = "tvShowsClients:set_ombi_client";
-export const SET_OVERSEERR_CLIENT = "tvShowsClients:set_overseerr_client";
+export const SET_SEERR_CLIENT = "tvShowsClients:set_seerr_client";
 export const SET_SONARR_CLIENT = "tvShowsClients:set_sonarr_client";
 
 export function setSettings(settings) {
@@ -24,9 +24,9 @@ export function setOmbiClient(settings) {
     };
 };
 
-export function setOverseerrClient(settings) {
+export function setSeerrClient(settings) {
     return {
-        type: SET_OVERSEERR_CLIENT,
+        type: SET_SEERR_CLIENT,
         payload: settings
     };
 };
@@ -81,11 +81,11 @@ export function testOmbiSettings(settings) {
     };
 };
 
-export function testOverseerrSettings(settings) {
+export function testSeerrSettings(settings) {
     return (dispatch, getState) => {
         const state = getState();
 
-        return fetch("../api/tvshows/overseerr/test", {
+        return fetch("../api/tvshows/seerr/test", {
             method: 'POST',
             headers: {
                 'Accept': 'application/json',
@@ -183,11 +183,11 @@ export function saveOmbiClient(saveModel) {
     }
 };
 
-export function saveOverseerrClient(saveModel) {
+export function saveSeerrClient(saveModel) {
     return (dispatch, getState) => {
         const state = getState();
 
-        return fetch("../api/tvshows/overseerr", {
+        return fetch("../api/tvshows/seerr", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -195,26 +195,26 @@ export function saveOverseerrClient(saveModel) {
                 'Authorization': `Bearer ${state.user.token}`
             },
             body: JSON.stringify({
-                'Hostname': saveModel.overseerr.hostname,
-                'Port': Number(saveModel.overseerr.port),
-                'ApiKey': saveModel.overseerr.apiKey,
-                'DefaultApiUserID': saveModel.overseerr.defaultApiUserID,
-                'UseSSL': saveModel.overseerr.useSSL,
-                'Version': saveModel.overseerr.version,
+                'Hostname': saveModel.seerr.hostname,
+                'Port': Number(saveModel.seerr.port),
+                'ApiKey': saveModel.seerr.apiKey,
+                'DefaultApiUserID': saveModel.seerr.defaultApiUserID,
+                'UseSSL': saveModel.seerr.useSSL,
+                'Version': saveModel.seerr.version,
                 'Restrictions': saveModel.restrictions,
             })
         })
             .then(data => data.json())
             .then(data => {
                 if (data.ok) {
-                    dispatch(setOverseerrClient({
-                        overseerr: {
-                            hostname: saveModel.overseerr.hostname,
-                            port: saveModel.overseerr.port,
-                            apiKey: saveModel.overseerr.apiKey,
-                            defaultApiUserID: saveModel.overseerr.defaultApiUserID,
-                            useSSL: saveModel.overseerr.useSSL,
-                            version: saveModel.overseerr.version,
+                    dispatch(setSeerrClient({
+                        seerr: {
+                            hostname: saveModel.seerr.hostname,
+                            port: saveModel.seerr.port,
+                            apiKey: saveModel.seerr.apiKey,
+                            defaultApiUserID: saveModel.seerr.defaultApiUserID,
+                            useSSL: saveModel.seerr.useSSL,
+                            version: saveModel.seerr.version,
                         },
                         restrictions: saveModel.restrictions
                     }));

@@ -38,7 +38,7 @@ namespace Requestrr.WebApi
                     case "-h":
                         Console.WriteLine($"Requestrr version: {Language.BuildVersion}");
                         Console.WriteLine("Description:");
-                        Console.WriteLine("  A chatbot used to connectservices like Sonarr/Radarr/Overseerr/Ombi to Discord\n");
+                        Console.WriteLine("  A chatbot used to connectservices like Sonarr/Radarr/Seerr/Ombi to Discord\n");
                         Console.WriteLine("Options:");
                         Console.WriteLine("  -h, --help           Displays the help message and exits the program");
                         Console.WriteLine("  -c, --config-dir     Change the config folder");

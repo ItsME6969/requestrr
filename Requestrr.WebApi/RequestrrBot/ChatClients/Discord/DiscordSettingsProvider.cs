@@ -4,7 +4,7 @@ using System.Linq;
 using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Ombi;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.Extensions;
@@ -66,9 +66,9 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
                 hash.Add(clientSettings.Version);
                 hash.Add(clientSettings.UseMovieIssue);
             }
-            else if (settings.Movies.Client == DownloadClient.Overseerr)
+            else if (settings.Movies.Client == DownloadClient.Seerr)
             {
-                var clientSettings = new OverseerrSettingsProvider().Provide();
+                var clientSettings = new SeerrSettingsProvider().Provide();
 
                 hash.Add(clientSettings.Movies.Categories.Select(x => x.Name).GetSequenceHashCode());
                 hash.Add(clientSettings.ApiKey);
@@ -112,9 +112,9 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
                 hash.Add(clientSettings.Version);
                 hash.Add(clientSettings.UseTVIssue);
             }
-            else if (settings.TvShows.Client == DownloadClient.Overseerr)
+            else if (settings.TvShows.Client == DownloadClient.Seerr)
             {
-                var clientSettings = new OverseerrSettingsProvider().Provide();
+                var clientSettings = new SeerrSettingsProvider().Provide();
 
                 hash.Add(clientSettings.TvShows.Categories.Select(x => x.Name).GetSequenceHashCode());
                 hash.Add(clientSettings.ApiKey);

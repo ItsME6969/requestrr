@@ -23,11 +23,11 @@ import { getSettings } from "../store/actions/TvShowsClientsActions"
 import { saveDisabledClient } from "../store/actions/TvShowsClientsActions"
 import { saveSonarrClient } from "../store/actions/SonarrClientActions"
 import { saveOmbiClient } from "../store/actions/TvShowsClientsActions"
-import { saveOverseerrTvShowClient as saveOverseerrClient } from "../store/actions/OverseerrClientSonarrActions"
+import { saveSeerrTvShowClient as saveSeerrClient } from "../store/actions/SeerrClientSonarrActions"
 import Dropdown from "../components/Inputs/Dropdown"
 import Sonarr from "../components/DownloadClients/Sonarr/Sonarr"
 import Ombi from "../components/DownloadClients/Ombi"
-import Overseerr from "../components/DownloadClients/Overseerr/TvShows/OverseerrTvShow"
+import Seerr from "../components/DownloadClients/Seerr/TvShows/SeerrTvShow"
 
 // reactstrap components
 import {
@@ -57,8 +57,8 @@ function TvShows() {
   const [isSonarrValid, setIsSonarrValid] = useState(false);
   const [ombi, setOmbi] = useState({});
   const [isOmbiValid, setIsOmbiValid] = useState(false);
-  const [overseerr, setOverseerr] = useState({});
-  const [isOverseerrValid, setIsOverseerrValid] = useState(false);
+  const [seerr, setSeerr] = useState({});
+  const [isSeerrValid, setIsSeerrValid] = useState(false);
 
 
   const reduxState = useSelector((state) => {
@@ -76,7 +76,7 @@ function TvShows() {
         setClient(data.payload.client);
         setSonarr(data.payload.sonarr);
         setOmbi(data.payload.ombi);
-        setOverseerr(data.payload.overseerr);
+        setSeerr(data.payload.seerr);
         setRestrictions(data.payload.restrictions);
       });
   }, []);
@@ -89,8 +89,8 @@ function TvShows() {
           && isSonarrValid)
         || (client === "Ombi"
           && isOmbiValid)
-        || (client === "Overseerr"
-          && isOverseerrValid)
+        || (client === "Seerr"
+          && isSeerrValid)
       )) {
         setIsSaving(true);
 
@@ -105,9 +105,9 @@ function TvShows() {
             restrictions: restrictions
           }));
         }
-        else if (client === "Overseerr") {
-          saveAction = dispatch(saveOverseerrClient({
-            overseerr: overseerr,
+        else if (client === "Seerr") {
+          saveAction = dispatch(saveSeerrClient({
+            seerr: seerr,
             restrictions: restrictions
           }));
         }
@@ -164,7 +164,7 @@ function TvShows() {
   const onClientChange = () => {
     setSonarr(reduxState.settings.sonarr);
     setOmbi(reduxState.settings.ombi);
-    setOverseerr(reduxState.settings.overseerr);
+    setSeerr(reduxState.settings.seerr);
     setSaveAttempted(false);
     setIsSubmitted(false);
   };
@@ -203,7 +203,7 @@ function TvShows() {
                         <Dropdown
                           name="Download Client"
                           value={client}
-                          items={[{ name: "Disabled", value: "Disabled" }, { name: "Sonarr", value: "Sonarr" }, { name: "Overseerr", value: "Overseerr" }, { name: "Ombi", value: "Ombi" }]}
+                          items={[{ name: "Disabled", value: "Disabled" }, { name: "Sonarr", value: "Sonarr" }, { name: "Seerr", value: "Seerr" }, { name: "Ombi", value: "Ombi" }]}
                           onChange={newClient => { setClient(newClient) }} />
                       </Col>
                       {
@@ -244,9 +244,9 @@ function TvShows() {
                             : null
                         }
                         {
-                          client === "Overseerr"
+                          client === "Seerr"
                             ? <>
-                              <Overseerr onChange={newOverseerr => setOverseerr(newOverseerr)} onValidate={newIsOverseerrValid => setIsOverseerrValid(newIsOverseerrValid)} isSubmitted={isSubmitted} isSaving={isSaving} />
+                              <Seerr onChange={newSeerr => setSeerr(newSeerr)} onValidate={newIsSeerrValid => setIsSeerrValid(newIsSeerrValid)} isSubmitted={isSubmitted} isSaving={isSaving} />
                             </>
                             : null
                         }

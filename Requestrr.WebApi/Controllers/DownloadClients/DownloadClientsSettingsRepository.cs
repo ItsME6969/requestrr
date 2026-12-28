@@ -4,12 +4,12 @@ using System.Runtime;
 using Newtonsoft.Json.Linq;
 using Requestrr.WebApi.Controllers.DownloadClients.Lidarr;
 using Requestrr.WebApi.Controllers.DownloadClients.Ombi;
-using Requestrr.WebApi.Controllers.DownloadClients.Overseerr;
+using Requestrr.WebApi.Controllers.DownloadClients.Seerr;
 using Requestrr.WebApi.Controllers.DownloadClients.Radarr;
 using Requestrr.WebApi.Controllers.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.Movies;
@@ -52,13 +52,13 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
             });
         }
 
-        public static void SetOverseerr(MoviesSettings movieSettings, SaveOverseerrMoviesSettingsModel overseerrSettings)
+        public static void SetSeerr(MoviesSettings movieSettings, SaveSeerrMoviesSettingsModel seerrSettings)
         {
             SettingsFile.Write(settings =>
             {
-                SetOverseerrSettings(overseerrSettings, settings);
-                settings.DownloadClients.Overseerr.UseMovieIssue = overseerrSettings.UseMovieIssue;
-                settings.DownloadClients.Overseerr.Movies = JToken.FromObject(overseerrSettings.Movies);
+                SetSeerrSettings(seerrSettings, settings);
+                settings.DownloadClients.Seerr.UseMovieIssue = seerrSettings.UseMovieIssue;
+                settings.DownloadClients.Seerr.Movies = JToken.FromObject(seerrSettings.Movies);
                 SetMovieSettings(movieSettings, settings);
             });
         }
@@ -157,13 +157,13 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
             });
         }
 
-        public static void SetOverseerr(TvShowsSettings movieSettings, SaveOverseerrTvShowsSettingsModel overseerrSettings)
+        public static void SetSeerr(TvShowsSettings movieSettings, SaveSeerrTvShowsSettingsModel seerrSettings)
         {
             SettingsFile.Write(settings =>
             {
-                SetOverseerrSettings(overseerrSettings, settings);
-                settings.DownloadClients.Overseerr.UseTVIssue = overseerrSettings.UseTVIssue;
-                settings.DownloadClients.Overseerr.TvShows = JToken.FromObject(overseerrSettings.TvShows);
+                SetSeerrSettings(seerrSettings, settings);
+                settings.DownloadClients.Seerr.UseTVIssue = seerrSettings.UseTVIssue;
+                settings.DownloadClients.Seerr.TvShows = JToken.FromObject(seerrSettings.TvShows);
                 SetTvShowSettings(movieSettings, settings);
             });
         }
@@ -224,13 +224,13 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
             settings.DownloadClients.Ombi.Version = ombiSettings.Version;
         }
 
-        private static void SetOverseerrSettings(OverseerrSettingsModel overseerrSettings, dynamic settings)
+        private static void SetSeerrSettings(SeerrSettingsModel seerrSettings, dynamic settings)
         {
-            settings.DownloadClients.Overseerr.Hostname = overseerrSettings.Hostname;
-            settings.DownloadClients.Overseerr.Port = overseerrSettings.Port;
-            settings.DownloadClients.Overseerr.ApiKey = overseerrSettings.ApiKey;
-            settings.DownloadClients.Overseerr.UseSSL = overseerrSettings.UseSSL;
-            settings.DownloadClients.Overseerr.Version = overseerrSettings.Version;
+            settings.DownloadClients.Seerr.Hostname = seerrSettings.Hostname;
+            settings.DownloadClients.Seerr.Port = seerrSettings.Port;
+            settings.DownloadClients.Seerr.ApiKey = seerrSettings.ApiKey;
+            settings.DownloadClients.Seerr.UseSSL = seerrSettings.UseSSL;
+            settings.DownloadClients.Seerr.Version = seerrSettings.Version;
         }
 
         private static void SetTvShowSettings(TvShowsSettings tvSettings, dynamic settings) 

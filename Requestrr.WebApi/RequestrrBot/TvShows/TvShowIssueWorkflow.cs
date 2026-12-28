@@ -283,9 +283,9 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
                 return tvShow;
             }
 
-            if (_searcher is DownloadClients.Overseerr.OverseerrClient overseerrClient)
+            if (_searcher is DownloadClients.Seerr.SeerrClient seerrClient)
             {
-                season.Episodes = await overseerrClient.GetSeasonEpisodesAsync(tvShow.TheTvDbId, seasonNumber.Value);
+                season.Episodes = await seerrClient.GetSeasonEpisodesAsync(tvShow.TheTvDbId, seasonNumber.Value);
             }
 
             return tvShow;

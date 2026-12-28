@@ -5,7 +5,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
-using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Seerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 
@@ -16,6 +16,35 @@ namespace Requestrr.WebApi
         public static void Upgrade(string settingsFilePath)
         {
             dynamic settingsJson = JObject.Parse(File.ReadAllText(settingsFilePath));
+            var settingsChanged = false;
+
+            // Rename the persisted client key for existing installations. Keep
+            // this compatibility step separate from the versioned upgrades so
+            // current settings files are migrated as well.
+            var downloadClients = settingsJson["DownloadClients"] as JObject;
+            if (downloadClients != null
+                && downloadClients["Overseerr"] != null
+                && downloadClients["Seerr"] == null)
+            {
+                downloadClients["Seerr"] = downloadClients["Overseerr"];
+                downloadClients.Remove("Overseerr");
+                settingsChanged = true;
+            }
+
+            foreach (var sectionName in new[] { "Movies", "TvShows" })
+            {
+                var section = settingsJson[sectionName] as JObject;
+                if (section?["Client"]?.ToString().Equals("Overseerr", StringComparison.InvariantCultureIgnoreCase) == true)
+                {
+                    section["Client"] = "Seerr";
+                    settingsChanged = true;
+                }
+            }
+
+            if (settingsChanged)
+            {
+                File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
+            }
 
             if (settingsJson.Version.ToString().Equals("1.0.0", StringComparison.InvariantCultureIgnoreCase))
             {
@@ -98,7 +127,8 @@ namespace Requestrr.WebApi
             {
                 settingsJson.Version = "1.12.0";
 
-                ((JObject)settingsJson["DownloadClients"]).Add("Overseerr", JToken.FromObject(new OverseerrSettings()));
+                if (((JObject)settingsJson["DownloadClients"])["Seerr"] == null)
+                    ((JObject)settingsJson["DownloadClients"]).Add("Seerr", JToken.FromObject(new SeerrSettings()));
 
                 File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
             }
@@ -233,11 +263,11 @@ namespace Requestrr.WebApi
             {
                 settingsJson.Version = "2.1.0";
 
-                var defaultApiUserID = (string)((JObject)settingsJson["DownloadClients"]["Overseerr"]).GetValue("DefaultApiUserID");
-                ((JObject)settingsJson["DownloadClients"]["Overseerr"]).Remove("DefaultApiUserID");
+                var defaultApiUserID = (string)((JObject)settingsJson["DownloadClients"]["Seerr"]).GetValue("DefaultApiUserID");
+                ((JObject)settingsJson["DownloadClients"]["Seerr"]).Remove("DefaultApiUserID");
 
-                ((JObject)settingsJson["DownloadClients"]["Overseerr"]).Add("Movies", JToken.FromObject(new OverseerrMovieSettings { DefaultApiUserId = defaultApiUserID }));
-                ((JObject)settingsJson["DownloadClients"]["Overseerr"]).Add("TvShows", JToken.FromObject(new OverseerrTvShowSettings { DefaultApiUserId = defaultApiUserID }));
+                ((JObject)settingsJson["DownloadClients"]["Seerr"]).Add("Movies", JToken.FromObject(new SeerrMovieSettings { DefaultApiUserId = defaultApiUserID }));
+                ((JObject)settingsJson["DownloadClients"]["Seerr"]).Add("TvShows", JToken.FromObject(new SeerrTvShowSettings { DefaultApiUserId = defaultApiUserID }));
 
                 File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
             }
@@ -246,8 +276,8 @@ namespace Requestrr.WebApi
             {
                 settingsJson.Version = "2.1.1";
 
-                ((JObject)settingsJson["DownloadClients"]["Overseerr"]).Add("UseMovieIssue", false);
-                ((JObject)settingsJson["DownloadClients"]["Overseerr"]).Add("UseTVIssue", false);
+                ((JObject)settingsJson["DownloadClients"]["Seerr"]).Add("UseMovieIssue", false);
+                ((JObject)settingsJson["DownloadClients"]["Seerr"]).Add("UseTVIssue", false);
 
                 File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
             }
