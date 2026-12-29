@@ -99,7 +99,6 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Music
             if (usersToNotify.Any())
             {
                 StringBuilder messageBuilder = new StringBuilder();
-                messageBuilder.AppendLine(Language.Current.DiscordNotificationMusicArtistChannel.ReplaceTokens(musicArtist));
 
                 foreach (DiscordMember user in usersToNotify)
                 {
@@ -107,6 +106,9 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Music
                     if (messageBuilder.Length + userMentionText.Length < DiscordConstants.MaxMessageLength)
                         messageBuilder.Append(userMentionText);
                 }
+
+                messageBuilder.AppendLine();
+                messageBuilder.AppendLine(Language.Current.DiscordNotificationMusicArtistChannel.ReplaceTokens(musicArtist));
 
                 await channel.SendMessageAsync(messageBuilder.ToString(), DiscordMusicUserInterface.GenerateMusicArtistDetails(musicArtist));
 

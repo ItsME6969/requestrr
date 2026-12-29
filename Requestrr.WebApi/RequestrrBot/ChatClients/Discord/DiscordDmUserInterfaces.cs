@@ -21,12 +21,20 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             return Channel.SendMessageAsync(builder);
         }
         protected static string Title(string value) => string.IsNullOrWhiteSpace(value) ? "(untitled)" : value;
+        protected static string TitleWithYear(string title, string date)
+        {
+            var year = !string.IsNullOrWhiteSpace(date) && date.Length >= 4 && int.TryParse(date.Substring(0, 4), out _)
+                ? date.Substring(0, 4)
+                : null;
+
+            return year == null ? Title(title) : $"{Title(title)} ({year})";
+        }
     }
 
     internal sealed class DiscordDmMovieUserInterface : DiscordDmUserInterfaceBase, IMovieUserInterface
     {
         public DiscordDmMovieUserInterface(DiscordChannel channel, ulong userId) : base(channel, userId) { }
-        public Task ShowMovieSelection(MovieRequest request, IReadOnlyList<Movie> movies) => SendAsync("I found several movies. Please choose one:", new DiscordSelectComponent($"MRS/{UserId}/{request.CategoryId}", "Select a movie", movies.Take(25).Select(x => new DiscordSelectComponentOption(Title(x.Title), $"{request.CategoryId}/{x.TheMovieDbId}")).ToList()));
+        public Task ShowMovieSelection(MovieRequest request, IReadOnlyList<Movie> movies) => SendAsync("I found several movies. Please choose one:", new DiscordSelectComponent($"MRS/{UserId}/{request.CategoryId}", "Select a movie", movies.Take(25).Select(x => new DiscordSelectComponentOption(TitleWithYear(x.Title, x.ReleaseDate), $"{request.CategoryId}/{x.TheMovieDbId}")).ToList()));
         public Task ShowMovieIssueSelection(MovieRequest request, IReadOnlyList<Movie> movies) => ShowMovieSelection(request, movies);
         public Task WarnNoMovieFoundByTheMovieDbIdAsync(string id) => SendAsync($"No movie was found for TMDB ID `{id}`.");
         public Task WarnNoMovieFoundAsync(string name) => SendAsync($"I could not find a movie matching **{name}**.");
@@ -46,7 +54,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
     internal sealed class DiscordDmTvShowUserInterface : DiscordDmUserInterfaceBase, ITvShowUserInterface
     {
         public DiscordDmTvShowUserInterface(DiscordChannel channel, ulong userId) : base(channel, userId) { }
-        public Task ShowTvShowSelection(TvShowRequest request, IReadOnlyList<SearchedTvShow> shows) => SendAsync("I found several TV shows. Please choose one:", new DiscordSelectComponent($"TRS/{UserId}/{request.CategoryId}", "Select a TV show", shows.Take(25).Select(x => new DiscordSelectComponentOption(Title(x.Title), $"{request.CategoryId}/{x.TheTvDbId}")).ToList()));
+        public Task ShowTvShowSelection(TvShowRequest request, IReadOnlyList<SearchedTvShow> shows) => SendAsync("I found several TV shows. Please choose one:", new DiscordSelectComponent($"TRS/{UserId}/{request.CategoryId}", "Select a TV show", shows.Take(25).Select(x => new DiscordSelectComponentOption(TitleWithYear(x.Title, x.FirstAired), $"{request.CategoryId}/{x.TheTvDbId}")).ToList()));
         public Task ShowTvShowIssueSelection(TvShowRequest request, IReadOnlyList<SearchedTvShow> shows) => ShowTvShowSelection(request, shows);
         public Task WarnNoTvShowFoundAsync(string name) => SendAsync($"I could not find a TV show matching **{name}**.");
         public Task WarnNoTvShowFoundByTvDbIdAsync(int id) => SendAsync($"No TV show was found for TVDB ID `{id}`.");

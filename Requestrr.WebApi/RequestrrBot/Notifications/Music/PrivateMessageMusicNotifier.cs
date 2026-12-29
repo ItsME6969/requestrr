@@ -52,7 +52,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Music
                         if (user != null)
                         {
                             DiscordDmChannel channel = await user.CreateDmChannelAsync();
-                            await channel.SendMessageAsync(Language.Current.DiscordNotificationMusicArtistDM.ReplaceTokens(musicArtist), DiscordMusicUserInterface.GenerateMusicArtistDetails(musicArtist));
+                            await channel.SendMessageAsync($"{user.Mention}\n{Language.Current.DiscordNotificationMusicArtistDM.ReplaceTokens(musicArtist)}", DiscordMusicUserInterface.GenerateMusicArtistDetails(musicArtist));
                             await Task.Delay(TimeSpan.FromSeconds(1));
                         }
                         else

@@ -53,7 +53,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                         if (user != null)
                         {
                             var channel = await user.CreateDmChannelAsync();
-                            await channel.SendMessageAsync(Language.Current.DiscordNotificationMovieDM.ReplaceTokens(movie), await DiscordMovieUserInterface.GenerateMovieDetailsAsync(movie));
+                            await channel.SendMessageAsync($"{user.Mention}\n{Language.Current.DiscordNotificationMovieDM.ReplaceTokens(movie)}", await DiscordMovieUserInterface.GenerateMovieDetailsAsync(movie));
                             await Task.Delay(TimeSpan.FromSeconds(1));
                         }
                         else

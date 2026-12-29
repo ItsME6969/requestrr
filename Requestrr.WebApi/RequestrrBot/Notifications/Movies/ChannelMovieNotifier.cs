@@ -88,12 +88,12 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
         {
             var usersToNotify = channel.Users
                 .Where(x => discordUserIds.Contains(x.Id))
-                .Where(x => !userNotified.Contains(x.Id));
+                .Where(x => !userNotified.Contains(x.Id))
+                .ToList();
 
             if (usersToNotify.Any())
             {
                 var messageBuilder = new StringBuilder();
-                messageBuilder.AppendLine(Language.Current.DiscordNotificationMovieChannel.ReplaceTokens(movie));
 
                 foreach (var user in usersToNotify)
                 {
@@ -102,6 +102,9 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                     if (messageBuilder.Length + userMentionText.Length < DiscordConstants.MaxMessageLength)
                         messageBuilder.Append(userMentionText);
                 }
+
+                messageBuilder.AppendLine();
+                messageBuilder.AppendLine(Language.Current.DiscordNotificationMovieChannel.ReplaceTokens(movie));
 
                 await channel.SendMessageAsync(messageBuilder.ToString(), await DiscordMovieUserInterface.GenerateMovieDetailsAsync(movie));
 

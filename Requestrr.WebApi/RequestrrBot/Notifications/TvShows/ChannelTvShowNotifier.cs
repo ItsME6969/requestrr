@@ -92,16 +92,12 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
         {
             var usersToNotify = channel.Users
                 .Where(x => discordUserIds.Contains(x.Id))
-                .Where(x => !userNotified.Contains(x.Id));
+                .Where(x => !userNotified.Contains(x.Id))
+                .ToList();
 
             if (usersToNotify.Any())
             {
                 var messageBuilder = new StringBuilder();
-
-                if (_discordSettingsProvider.Provide().TvShowDownloadClient == DownloadClient.Seerr)
-                    messageBuilder.AppendLine(Language.Current.DiscordNotificationTvChannelSeason.ReplaceTokens(tvShow, seasonNumber));
-                else
-                    messageBuilder.AppendLine(Language.Current.DiscordNotificationTvChannelFirstEpisode.ReplaceTokens(tvShow, seasonNumber));
 
                 foreach (var user in usersToNotify)
                 {
@@ -110,6 +106,13 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
                     if (messageBuilder.Length + userMentionText.Length < DiscordConstants.MaxMessageLength)
                         messageBuilder.Append(userMentionText);
                 }
+
+                messageBuilder.AppendLine();
+
+                if (_discordSettingsProvider.Provide().TvShowDownloadClient == DownloadClient.Seerr)
+                    messageBuilder.AppendLine(Language.Current.DiscordNotificationTvChannelSeason.ReplaceTokens(tvShow, seasonNumber));
+                else
+                    messageBuilder.AppendLine(Language.Current.DiscordNotificationTvChannelFirstEpisode.ReplaceTokens(tvShow, seasonNumber));
 
                 await channel.SendMessageAsync(messageBuilder.ToString(), DiscordTvShowUserInterface.GenerateTvShowDetailsAsync(tvShow));
 
