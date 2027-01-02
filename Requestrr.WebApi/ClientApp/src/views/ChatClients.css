@@ -32,7 +32,13 @@
   border-radius: .375rem;
   padding: 1.25rem;
   background: rgba(94, 114, 228, .06);
+  font-size: .875rem;
 }
+
+.discord-setup-card h4 { font-size: .875rem; }
+.discord-setup-heading p,
+.discord-setup-state,
+.discord-setup-bot { font-size: .8125rem; }
 
 .discord-setup-heading,
 .discord-setup-actions,
@@ -46,6 +52,16 @@
 .discord-setup-heading {
   justify-content: space-between;
   gap: 1rem;
+}
+
+.discord-setup-heading.is-collapsed {
+  cursor: pointer;
+}
+
+.discord-setup-heading.is-collapsed:focus-visible {
+  outline: 2px solid #11cdef;
+  outline-offset: 4px;
+  border-radius: .25rem;
 }
 
 .discord-setup-actions { padding-top: .25rem; }
@@ -62,7 +78,7 @@
 
 .discord-setup-state.is-connected { color: #2dce89; }
 
-.discord-setup-bot { margin-top: .75rem; }
+.discord-setup-bot { margin-top: .75rem; color: #8898aa; }
 
 .discord-setup-checks {
   margin: 1rem 0;
@@ -73,6 +89,7 @@
 .discord-setup-checks span.is-complete { color: #2dce89; }
 
 .discord-setup-actions .btn { margin: 0; }
+.discord-setup-actions .discord-setup-toggle { margin-left: auto; }
 
 /* react-dropdown-select renders its placeholder through a nested input, so it
    does not inherit the normal form-control placeholder color. */

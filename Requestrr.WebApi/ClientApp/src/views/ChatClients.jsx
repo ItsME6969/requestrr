@@ -81,7 +81,6 @@ function ChatClients(props) {
   const [automaticallyPurgeCommandMessages, setAutomaticallyPurgeCommandMessages] = useState(true);
   const [language, setLanguage] = useState("english");
   const [availableLanguages, setAvailableLanguages] = useState([]);
-  const [gatewayHealth, setGatewayHealth] = useState(null);
   const [discordSetup, setDiscordSetup] = useState(null);
   const [discordSetupError, setDiscordSetupError] = useState("");
   const [discordSetupExpanded, setDiscordSetupExpanded] = useState(false);
@@ -90,21 +89,6 @@ function ChatClients(props) {
   const token = useSelector(state => state.user.token);
 
   const dispatch = useDispatch();
-
-  useEffect(() => {
-    let active = true;
-    const refresh = () => fetch("../api/chatclients/discord/health", {
-      headers: { Authorization: `Bearer ${token}` }, cache: "no-store"
-    }).then(response => {
-      if (!response.ok) throw new Error("Health unavailable");
-      return response.json();
-    }).then(data => { if (active) setGatewayHealth(data); })
-      .catch(() => { if (active) setGatewayHealth(null); });
-    refresh();
-    const timer = setInterval(refresh, 15000);
-    return () => { active = false; clearInterval(timer); };
-  }, [token]);
-
 
   useEffect(() => {
     dispatch(getSettings(props.token))
@@ -470,7 +454,19 @@ function ChatClients(props) {
               </CardHeader>
               <CardBody className={isLoading ? "fade" : "fade show"}>
                 <div className="discord-setup-card">
-                  <div className="discord-setup-heading">
+                  <div
+                    className={`discord-setup-heading ${discordSetupConnected && !discordSetupExpanded ? "is-collapsed" : ""}`}
+                    role={discordSetupConnected ? "button" : undefined}
+                    tabIndex={discordSetupConnected ? 0 : undefined}
+                    aria-expanded={discordSetupConnected ? showDiscordSetupDetails : undefined}
+                    onClick={discordSetupConnected ? () => setDiscordSetupExpanded(current => !current) : undefined}
+                    onKeyDown={discordSetupConnected ? event => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setDiscordSetupExpanded(current => !current);
+                      }
+                    } : undefined}
+                  >
                     <div>
                       <h4 className="mb-1">Discord setup</h4>
                       <p className="text-muted mb-0">Connect the bot, invite it to a server, then choose channels and roles by name.</p>
@@ -480,46 +476,40 @@ function ChatClients(props) {
                     </span>
                   </div>
                   {showDiscordSetupDetails ? <>
-                    {discordSetup?.bot ? (
-                      <p className="discord-setup-bot mb-3">
-                        Connected as <strong>{discordSetup.bot.username}</strong> ({discordSetup.bot.id})
-                      </p>
-                    ) : null}
+                    <p className="discord-setup-bot mb-3">
+                      Connected servers: {setupGuilds.length > 0 ? setupGuilds.map(guild => guild.name).join(", ") : "None"}
+                      {discordSetup?.bot ? <> as <strong>{discordSetup.bot.username}</strong> ({discordSetup.bot.id})</> : null}
+                    </p>
                     <div className="discord-setup-checks">
                       <span className={setupChecks.connected ? "is-complete" : ""}>● Gateway</span>
                       <span className={setupChecks.serverFound ? "is-complete" : ""}>● Server invited</span>
                       <span className={setupChecks.canSendMessages ? "is-complete" : ""}>● Can send messages</span>
                       <span className={setupChecks.canUseApplicationCommands ? "is-complete" : ""}>● Slash commands</span>
                     </div>
-                    {setupGuilds.length > 0 ? (
-                      <p className="text-muted mb-3">
-                        Available servers: {setupGuilds.map(guild => guild.name).join(", ")}
-                      </p>
-                    ) : null}
                     {discordSetupError ? <Alert color="warning" className="mb-3">{discordSetupError}</Alert> : null}
-                  </> : null}
-                  <div className="discord-setup-actions">
-                    <Button color="success" size="sm" onClick={openGuidedSetup}>
-                      <i className="fas fa-route mr-2" />Start guided setup
-                    </Button>
-                    <Button color="secondary" outline size="sm" tag="a" href="https://discord.com/developers/applications" target="_blank" rel="noreferrer">
-                      <i className="fas fa-cog mr-2" />Developer Portal
-                    </Button>
-                    <Button color="primary" size="sm" onClick={onOpenInvite} disabled={!inviteUrl || !validateClientId()}>
-                      <i className="fas fa-external-link-alt mr-2" />Open Discord Invite
-                    </Button>
-                    <Button color="info" outline size="sm" onClick={onCopyInviteLink} disabled={!inviteUrl || !validateClientId()}>
-                      <i className="fas fa-copy mr-2" />{isCopyingLink ? "Copied" : "Copy Invite Link"}
-                    </Button>
-                    <Button color="secondary" outline size="sm" onClick={onRefreshDiscordSetup}>
-                      <i className="fas fa-sync-alt mr-2" />Refresh status
-                    </Button>
-                    {discordSetupConnected ? (
-                      <Button color="secondary" outline size="sm" onClick={() => setDiscordSetupExpanded(!discordSetupExpanded)}>
-                        <i className={`fas fa-chevron-${discordSetupExpanded ? "up" : "down"} mr-2`} />{discordSetupExpanded ? "Hide details" : "Show details"}
+                    <div className="discord-setup-actions">
+                      <Button color="success" size="sm" onClick={openGuidedSetup}>
+                        <i className="fas fa-route mr-2" />Start guided setup
                       </Button>
-                    ) : null}
-                  </div>
+                      <Button color="secondary" outline size="sm" tag="a" href="https://discord.com/developers/applications" target="_blank" rel="noreferrer">
+                        <i className="fas fa-cog mr-2" />Developer Portal
+                      </Button>
+                      <Button color="primary" size="sm" onClick={onOpenInvite} disabled={!inviteUrl || !validateClientId()}>
+                        <i className="fas fa-external-link-alt mr-2" />Open Discord Invite
+                      </Button>
+                      <Button color="info" outline size="sm" onClick={onCopyInviteLink} disabled={!inviteUrl || !validateClientId()}>
+                        <i className="fas fa-copy mr-2" />{isCopyingLink ? "Copied" : "Copy Invite Link"}
+                      </Button>
+                      <Button color="secondary" outline size="sm" onClick={onRefreshDiscordSetup}>
+                        <i className="fas fa-sync-alt mr-2" />Refresh status
+                      </Button>
+                      {discordSetupConnected ? (
+                        <Button className="discord-setup-toggle" color="secondary" outline size="sm" onClick={() => setDiscordSetupExpanded(!discordSetupExpanded)}>
+                          <i className={`fas fa-chevron-${discordSetupExpanded ? "up" : "down"} mr-2`} />{discordSetupExpanded ? "Hide details" : "Show details"}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </> : null}
                 </div>
                 <hr className="my-4" />
                 <Form className="complex" autoComplete="off">
@@ -538,13 +528,6 @@ function ChatClients(props) {
                           </label>
                           <div className="chat-client-row">
                             <Input id="input-client" value="Discord" disabled className="form-control" type="text" />
-                            <span className="discord-status" role="status"
-                              tabIndex={0}
-                              title="Discord gateway connection status; this does not test slash commands."
-                              aria-label={`Discord gateway: ${gatewayHealth ? gatewayHealth.state : "status unavailable"}. This does not test slash commands.`}>
-                              <span aria-hidden="true" className={`discord-status-dot ${gatewayHealth?.state === "connected" ? "is-connected" : gatewayHealth?.state === "disconnected" ? "is-disconnected" : "is-pending"}`} />
-                              <span>{gatewayHealth?.state === "connected" ? "Connected" : gatewayHealth?.state === "disconnected" ? "Unreachable" : gatewayHealth?.state === "recovering" ? "Reconnecting" : gatewayHealth ? "Connecting" : "Status unavailable"}</span>
-                            </span>
                           </div>
                         </FormGroup>
                       </Col>
