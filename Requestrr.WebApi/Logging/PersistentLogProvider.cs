@@ -39,8 +39,7 @@ namespace Requestrr.WebApi.Logging
             // for every page navigation and request. Keep warnings/errors,
             // while retaining HttpClient events for external-service calls.
             if (logLevel < LogLevel.Warning &&
-                (_categoryName.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal) ||
-                 _categoryName.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)))
+                _categoryName.StartsWith("Microsoft.", StringComparison.Ordinal))
                 return false;
 
             return true;

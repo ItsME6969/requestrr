@@ -42,36 +42,31 @@ namespace Requestrr.WebApi.Logging
             }
         }
 
-        public LogPage GetPage(int skip, int take, string level, string category, string search, DateTime? from, DateTime? to)
+        public LogPage GetPage(int skip, int take, string level, string category, string search, DateTime? from, DateTime? to, bool includeDiagnostics = false)
         {
             lock (_lock)
             {
                 using var connection = SqliteStore.OpenConnection();
-                using var count = connection.CreateCommand();
-                count.CommandText = @"SELECT COUNT(*) FROM Logs WHERE
-                    ($level IS NULL OR lower(Level) = lower($level)) AND
-                    ($category IS NULL OR instr(lower(Category), lower($category)) > 0) AND
-                    ($search IS NULL OR instr(lower(Message), lower($search)) > 0 OR instr(lower(coalesce(Exception, '')), lower($search)) > 0) AND
-                    ($from IS NULL OR TimestampTicks >= $from) AND ($to IS NULL OR TimestampTicks <= $to)";
-                AddFilterParameters(count, level, category, search, from, to);
-                var total = Convert.ToInt32(count.ExecuteScalar());
-
                 using var command = connection.CreateCommand();
                 command.CommandText = @"SELECT Id, TimestampTicks, Level, Category, EventId, Message, Exception
                     FROM Logs WHERE
                     ($level IS NULL OR lower(Level) = lower($level)) AND
                     ($category IS NULL OR instr(lower(Category), lower($category)) > 0) AND
                     ($search IS NULL OR instr(lower(Message), lower($search)) > 0 OR instr(lower(coalesce(Exception, '')), lower($search)) > 0) AND
-                    ($from IS NULL OR TimestampTicks >= $from) AND ($to IS NULL OR TimestampTicks <= $to)
+                    ($from IS NULL OR TimestampTicks >= $from) AND ($to IS NULL OR TimestampTicks <= $to) AND
+                    ($includeDiagnostics = 1 OR NOT ((lower(Category) LIKE 'system.net.http.%' OR lower(Category) LIKE 'microsoft.%') AND lower(Level) NOT IN ('warning', 'error', 'critical')))
                     ORDER BY TimestampTicks DESC LIMIT $take OFFSET $skip";
                 AddFilterParameters(command, level, category, search, from, to);
-                command.Parameters.AddWithValue("$take", Math.Max(0, take));
+                command.Parameters.AddWithValue("$includeDiagnostics", includeDiagnostics ? 1 : 0);
+                command.Parameters.AddWithValue("$take", Math.Max(0, take) + 1);
                 command.Parameters.AddWithValue("$skip", Math.Max(0, skip));
                 var entries = new List<LogEntry>();
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
                     entries.Add(new LogEntry { Id = reader.GetString(0), Timestamp = new DateTime(reader.GetInt64(1), DateTimeKind.Utc), Level = reader.GetString(2), Category = reader.GetString(3), EventId = reader.GetInt32(4), Message = reader.GetString(5), Exception = reader.IsDBNull(6) ? null : reader.GetString(6) });
-                return new LogPage(entries, total);
+                var hasMore = entries.Count > take;
+                if (hasMore) entries.RemoveAt(entries.Count - 1);
+                return new LogPage(entries, entries.Count, hasMore);
             }
         }
 
@@ -162,9 +157,10 @@ namespace Requestrr.WebApi.Logging
 
     public sealed class LogPage
     {
-        public LogPage(IReadOnlyList<LogEntry> entries, int total) { Entries = entries; Total = total; }
+        public LogPage(IReadOnlyList<LogEntry> entries, int total, bool hasMore) { Entries = entries; Total = total; HasMore = hasMore; }
         public IReadOnlyList<LogEntry> Entries { get; }
         public int Total { get; }
+        public bool HasMore { get; }
     }
 
     public sealed class LogSubscription : IDisposable

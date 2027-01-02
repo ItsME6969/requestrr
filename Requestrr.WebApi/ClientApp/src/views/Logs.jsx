@@ -118,8 +118,9 @@ function Logs() {
     if (level) params.set("level", level);
     if (category) params.set("category", category);
     if (search) params.set("search", search);
+    if (showDiagnostics) params.set("includeDiagnostics", "true");
     return params.toString();
-  }, [level, category, search]);
+  }, [level, category, search, showDiagnostics]);
 
   const loadLogs = (append = false) => {
     const skip = append ? entries.length : 0;
@@ -134,7 +135,7 @@ function Logs() {
       .then(data => {
         setEntries(current => append ? [...current, ...(data.entries || [])] : (data.entries || []));
         setHasMore(Boolean(data.hasMore));
-        setTotal(data.total || 0);
+        setTotal(data.total || (data.entries || []).length);
       })
       .catch(() => setError("Unable to load logs."))
       .finally(() => append ? setLoadingMore(false) : setLoading(false));
@@ -187,6 +188,7 @@ function Logs() {
         }
         if (message.type !== "entry" || !message.entry) return;
         const entry = message.entry;
+        if (!showDiagnostics && isDiagnostic(entry)) return;
         const matchesLevel = !level || entry.level.toLowerCase() === level.toLowerCase();
         const matchesCategory = !category || entry.category.toLowerCase().includes(category.toLowerCase());
         const text = `${entry.message || ""} ${entry.exception || ""}`.toLowerCase();
@@ -203,7 +205,7 @@ function Logs() {
       clearTimeout(reconnectTimer);
       if (socket) socket.close();
     };
-  }, [token, level, category, search]);
+  }, [token, level, category, search, showDiagnostics]);
 
   const confirmDeleteLogs = () => {
     setDeleting(true);

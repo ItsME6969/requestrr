@@ -24,12 +24,12 @@ namespace Requestrr.WebApi.Controllers
         }
 
         [HttpGet]
-        public IActionResult Get([FromQuery] int skip = 0, [FromQuery] int take = 100, [FromQuery] string level = null, [FromQuery] string category = null, [FromQuery] string search = null, [FromQuery] DateTime? from = null, [FromQuery] DateTime? to = null)
+        public IActionResult Get([FromQuery] int skip = 0, [FromQuery] int take = 100, [FromQuery] string level = null, [FromQuery] string category = null, [FromQuery] string search = null, [FromQuery] DateTime? from = null, [FromQuery] DateTime? to = null, [FromQuery] bool includeDiagnostics = false)
         {
             skip = Math.Max(0, skip);
             take = Math.Clamp(take, 1, 500);
-            var page = _logStore.GetPage(skip, take, level, category, search, from, to);
-            return Ok(new { entries = page.Entries, total = page.Total, hasMore = skip + page.Entries.Count < page.Total });
+            var page = _logStore.GetPage(skip, take, level, category, search, from, to, includeDiagnostics);
+            return Ok(new { entries = page.Entries, total = page.Total, hasMore = page.HasMore });
         }
 
         [HttpDelete]
