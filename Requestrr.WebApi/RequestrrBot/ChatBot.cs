@@ -58,6 +58,7 @@ namespace Requestrr.WebApi.RequestrrBot
         private TvShowNotificationsRepository _tvShowNotificationRepository = new TvShowNotificationsRepository();
         private MusicNotificationsRepository _musicNotificationRepository = new MusicNotificationsRepository();
         private SeerrClient _seerrClient;
+        private DiscordAvatarCache _discordAvatarCache;
         private OmbiClient _ombiDownloadClient;
         private RadarrClient _radarrDownloadClient;
         private SonarrClient _sonarrDownloadClient;
@@ -275,6 +276,7 @@ namespace Requestrr.WebApi.RequestrrBot
             _serviceProvider = serviceProvider;
             _discordSettingsProvider = discordSettingsProvider;
             _seerrClient = serviceProvider.Get<SeerrClient>();
+            _discordAvatarCache = serviceProvider.Get<DiscordAvatarCache>();
             _ombiDownloadClient = new OmbiClient(serviceProvider.Get<IHttpClientFactory>(), serviceProvider.Get<ILogger<OmbiClient>>(), serviceProvider.Get<OmbiSettingsProvider>());
             _radarrDownloadClient = new RadarrClient(serviceProvider.Get<IHttpClientFactory>(), serviceProvider.Get<ILogger<RadarrClient>>(), serviceProvider.Get<RadarrSettingsProvider>());
             _sonarrDownloadClient = new SonarrClient(serviceProvider.Get<IHttpClientFactory>(), serviceProvider.Get<ILogger<SonarrClient>>(), serviceProvider.Get<SonarrSettingsProvider>());
@@ -372,6 +374,7 @@ namespace Requestrr.WebApi.RequestrrBot
                 await _client.DisconnectAsync();
                 _client.Ready -= Connected;
                 _client.MessageCreated -= DiscordMessageCreatedHandler;
+                _client.UserUpdated -= DiscordUserUpdatedHandler;
                 _client.InteractionCreated -= OnInteractionCreated;
                 _client.ComponentInteractionCreated -= DiscordComponentInteractionCreatedHandler;
                 _client.ModalSubmitted -= DiscordModalSubmittedHandler;
@@ -428,6 +431,7 @@ namespace Requestrr.WebApi.RequestrrBot
 
                     _client.Ready += Connected;
                     _client.MessageCreated += DiscordMessageCreatedHandler;
+                    _client.UserUpdated += DiscordUserUpdatedHandler;
                     _client.InteractionCreated += OnInteractionCreated;
                     _client.ComponentInteractionCreated += DiscordComponentInteractionCreatedHandler;
                     _client.ModalSubmitted += DiscordModalSubmittedHandler;
@@ -535,6 +539,18 @@ namespace Requestrr.WebApi.RequestrrBot
             if (args.Interaction.Type == InteractionType.ApplicationCommand)
                 _logger.LogInformation("Discord application command interaction received (ID: {InteractionId})", args.Interaction.Id);
             return Task.CompletedTask;
+        }
+
+        private Task DiscordUserUpdatedHandler(DiscordClient client, UserUpdateEventArgs args)
+        {
+            if (client != _client)
+                return Task.CompletedTask;
+
+            var userId = args.UserAfter.Id.ToString();
+            if (!_discordAvatarCache.HasCachedAvatar(userId))
+                return Task.CompletedTask;
+
+            return _discordAvatarCache.EnsureCachedAsync(userId, args.UserAfter.AvatarUrl);
         }
 
         private async Task DiscordMessageCreatedHandler(DiscordClient client, MessageCreateEventArgs args)

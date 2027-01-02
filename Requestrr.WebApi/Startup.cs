@@ -130,8 +130,10 @@ namespace Requestrr.WebApi
             services.AddSingleton<OmbiSettingsProvider>();
             services.AddSingleton<SeerrSettingsProvider>();
             services.AddSingleton<SeerrUserMappingStore>();
+            services.AddSingleton<DiscordAvatarCache>();
             services.AddSingleton<LogStore>();
             services.AddHostedService<SqliteMaintenanceService>();
+            services.AddHostedService<DiscordAvatarBackfillService>();
             services.AddSingleton<ILoggerProvider, PersistentLogProvider>();
             services.AddHostedService<SeerrUserSyncService>();
             services.AddSingleton<BotClientSettingsProvider>();

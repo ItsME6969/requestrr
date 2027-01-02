@@ -17,13 +17,15 @@ namespace Requestrr.WebApi.Controllers
         private readonly SeerrClient _seerrClient;
         private readonly RadarrClient _radarrClient;
         private readonly SonarrClient _sonarrClient;
+        private readonly DiscordAvatarCache _avatarCache;
 
-        public HistoryController(HistoryRepository historyRepository, SeerrClient seerrClient, RadarrClient radarrClient, SonarrClient sonarrClient)
+        public HistoryController(HistoryRepository historyRepository, SeerrClient seerrClient, RadarrClient radarrClient, SonarrClient sonarrClient, DiscordAvatarCache avatarCache)
         {
             _historyRepository = historyRepository;
             _seerrClient = seerrClient;
             _radarrClient = radarrClient;
             _sonarrClient = sonarrClient;
+            _avatarCache = avatarCache;
         }
 
         [HttpGet]
@@ -37,6 +39,11 @@ namespace Requestrr.WebApi.Controllers
             var entries = page.Entries;
             foreach (var entry in entries)
             {
+                if (_avatarCache.HasCachedAvatar(entry.UserId))
+                {
+                    entry.AvatarUrl = _avatarCache.GetLocalUrl(entry.UserId, Request.PathBase.Value);
+                }
+
                 if (!string.IsNullOrWhiteSpace(entry.ApplicationUrl) || string.IsNullOrWhiteSpace(entry.MediaId))
                 {
                     continue;

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Newtonsoft.Json;
 using Requestrr.WebApi.Storage;
@@ -10,11 +12,72 @@ namespace Requestrr.WebApi.RequestrrBot.History
     public class HistoryRepository
     {
         private readonly object _lock = new object();
+        private readonly DiscordAvatarCache _avatarCache;
         private string FilePath => Path.Combine(SettingsFile.SettingsFolder, "request-history.json");
 
-        public HistoryRepository() => MigrateJsonIfNeeded();
+        public HistoryRepository(DiscordAvatarCache avatarCache)
+        {
+            _avatarCache = avatarCache;
+            MigrateJsonIfNeeded();
+        }
 
         public IReadOnlyList<RequestHistoryEntry> GetAll() => GetPage(0, int.MaxValue).Entries;
+
+        public IReadOnlyList<(string UserId, string AvatarUrl)> GetLatestAvatarSources()
+        {
+            lock (_lock)
+            {
+                using var connection = SqliteStore.OpenConnection();
+                using var command = connection.CreateCommand();
+                command.CommandText = @"SELECT UserId, AvatarUrl FROM RequestHistory
+                    WHERE UserId IS NOT NULL AND UserId <> '' AND AvatarUrl IS NOT NULL AND AvatarUrl <> ''
+                    ORDER BY RequestedAtTicks DESC, Id DESC";
+                var sources = new List<(string UserId, string AvatarUrl)>();
+                var seenUsers = new HashSet<string>();
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    var userId = ReadString(reader, 0);
+                    if (seenUsers.Add(userId))
+                        sources.Add((userId, ReadString(reader, 1)));
+                }
+
+                return sources;
+            }
+        }
+
+        public async Task BackfillAvatarsAsync(CancellationToken cancellationToken)
+        {
+            foreach (var source in GetLatestAvatarSources())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await _avatarCache.EnsureCachedAsync(source.UserId, source.AvatarUrl, cancellationToken);
+            }
+        }
+
+        public bool IsAvatarBackfillCompleted()
+        {
+            lock (_lock)
+            {
+                using var connection = SqliteStore.OpenConnection();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT 1 FROM Maintenance WHERE Name = 'discord-avatar-history-backfill'";
+                return command.ExecuteScalar() != null;
+            }
+        }
+
+        public void MarkAvatarBackfillCompleted()
+        {
+            lock (_lock)
+            {
+                using var connection = SqliteStore.OpenConnection();
+                using var command = connection.CreateCommand();
+                command.CommandText = @"INSERT OR IGNORE INTO Maintenance (Name, LastRunUtcTicks)
+                    VALUES ('discord-avatar-history-backfill', $lastRun)";
+                command.Parameters.AddWithValue("$lastRun", DateTime.UtcNow.Ticks);
+                command.ExecuteNonQuery();
+            }
+        }
 
         public HistoryPage GetPage(int skip, int take)
         {
@@ -65,6 +128,8 @@ namespace Requestrr.WebApi.RequestrrBot.History
 
         public void Add(RequestHistoryEntry entry)
         {
+            // Cache failures must never prevent a completed request from being recorded.
+            _avatarCache.EnsureCachedAsync(entry.UserId, entry.AvatarUrl).GetAwaiter().GetResult();
             lock (_lock)
             {
                 using var connection = SqliteStore.OpenConnection();
