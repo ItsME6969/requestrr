@@ -76,11 +76,6 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             if (!string.IsNullOrWhiteSpace(musicArtist.Quality))
                 embedBuilder.AddField($"__{Language.Current.DiscordEmbedMusicQuality}__", $"{musicArtist.Quality}", true);
 
-            if (!string.IsNullOrWhiteSpace(musicArtist.PlexUrl))
-                embedBuilder.AddField($"__Plex__", $"[{Language.Current.DiscordEmbedMusicListenNow}]({musicArtist.PlexUrl})", true);
-
-            if (!string.IsNullOrWhiteSpace(musicArtist.EmbyUrl))
-                embedBuilder.AddField($"__Emby__", $"[{Language.Current.DiscordEmbedMusicListenNow}]({musicArtist.EmbyUrl})", true);
 
             return embedBuilder.Build();
         }
