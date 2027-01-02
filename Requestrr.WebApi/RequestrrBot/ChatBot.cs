@@ -476,37 +476,42 @@ namespace Requestrr.WebApi.RequestrrBot
                             prop.SetValue(_slashCommands, new List<KeyValuePair<ulong?, Type>>());
 
                             var slashCommandType = SlashCommandBuilder.Build(_logger, newSettings, _serviceProvider.Get<RadarrSettingsProvider>(), _serviceProvider.Get<SonarrSettingsProvider>(), _serviceProvider.Get<SeerrSettingsProvider>(), _serviceProvider.Get<OmbiSettingsProvider>(), _serviceProvider.Get<LidarrSettingsProvider>());
+                            var registrationHadErrors = false;
 
                             if (newSettings.EnableRequestsThroughDirectMessages)
                             {
                                 try { _slashCommands.RegisterCommands(slashCommandType); }
-                                catch (System.Exception ex) { _logger.LogError(ex, "Error while registering global slash commands: " + ex.Message); }
+                                catch (System.Exception ex) { registrationHadErrors = true; _logger.LogError(ex, "Error while registering global slash commands: " + ex.Message); }
 
                                 await Task.Delay(TimeSpan.FromSeconds(2));
                                 
                                 foreach (var guildId in _client.Guilds.Keys)
                                 {
                                     try { _slashCommands.RegisterCommands<EmptySlashCommands>(guildId); }
-                                    catch (System.Exception ex) { _logger.LogError(ex, $"Error while emptying guild-specific slash commands for guid {guildId}: " + ex.Message); }
+                                    catch (System.Exception ex) { registrationHadErrors = true; _logger.LogError(ex, $"Error while emptying guild-specific slash commands for guid {guildId}: " + ex.Message); }
                                     await Task.Delay(TimeSpan.FromSeconds(1));
                                 }
                             }
                             else
                             {
                                 try { _slashCommands.RegisterCommands<EmptySlashCommands>(); }
-                                catch (System.Exception ex) { _logger.LogError(ex, "Error while emptying global slash commands: " + ex.Message); }
+                                catch (System.Exception ex) { registrationHadErrors = true; _logger.LogError(ex, "Error while emptying global slash commands: " + ex.Message); }
                                 await Task.Delay(TimeSpan.FromSeconds(2));
 
                                 foreach (var guildId in _client.Guilds.Keys)
                                 {
                                     try { _slashCommands.RegisterCommands(slashCommandType, guildId); }
-                                    catch (System.Exception ex) { _logger.LogError(ex, $"Error while registering guild-specific slash commands for guid {guildId}: " + ex.Message); }
+                                    catch (System.Exception ex) { registrationHadErrors = true; _logger.LogError(ex, $"Error while registering guild-specific slash commands for guid {guildId}: " + ex.Message); }
                                     await Task.Delay(TimeSpan.FromSeconds(1));
                                 }
                             }
 
+                            _logger.LogInformation("Discord slash command registration is being synchronized.");
                             await _slashCommands.RefreshCommands();
-                            _logger.LogInformation("Discord slash command registration has been requested.");
+                            if (registrationHadErrors)
+                                _logger.LogWarning("Discord slash command registration completed with one or more errors.");
+                            else
+                                _logger.LogInformation("Discord slash command registration completed successfully.");
                             await Task.Delay(TimeSpan.FromMinutes(1));
                         }
                         catch (Exception ex)
