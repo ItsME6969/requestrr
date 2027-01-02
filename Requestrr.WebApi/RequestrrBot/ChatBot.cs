@@ -552,7 +552,10 @@ namespace Requestrr.WebApi.RequestrrBot
                 }
 
                 if (!DiscordDmCommandParser.TryParse(args.Message?.Content, out var command))
+                {
+                    await args.Channel.SendMessageAsync(DiscordHelpWorkFlow.BuildHelpMessage(args.Author, client.CurrentUser));
                     return;
+                }
 
                 _logger.LogInformation("Received Discord DM command {CommandType} from {DiscordUserId} ({DiscordUsername}).", command.Type, args.Author.Id, args.Author.Username);
 
@@ -564,7 +567,7 @@ namespace Requestrr.WebApi.RequestrrBot
 
                 if (command.Type == DiscordDmCommandType.Help)
                 {
-                    await args.Channel.SendMessageAsync("DM commands:\n`/request movie <title>`\n`/request tv <title>`\n`/request music <artist>`\n`/ping`");
+                    await args.Channel.SendMessageAsync(DiscordHelpWorkFlow.BuildHelpMessage(args.Author, client.CurrentUser));
                     return;
                 }
 

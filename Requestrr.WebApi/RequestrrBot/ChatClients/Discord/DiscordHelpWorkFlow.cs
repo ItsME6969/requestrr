@@ -24,10 +24,16 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
         }
         public async Task HandleHelpAsync()
         {
+            var message = BuildHelpMessage(_context.User, _discordClient.CurrentUser);
+            await _context.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(true).WithContent(message));
+        }
+
+        public static string BuildHelpMessage(DiscordUser author, DiscordUser bot)
+        {
             var message = Language.Current.DiscordCommandHelpMessage.ReplaceTokens(new Dictionary<string, string>
             {
-                { LanguageTokens.AuthorUsername, _context.User.Mention },
-                { LanguageTokens.BotUsername, _discordClient.CurrentUser.Username },
+                { LanguageTokens.AuthorUsername, author.Mention },
+                { LanguageTokens.BotUsername, bot.Username },
                 { LanguageTokens.CommandPrefix, "/" },
                 { LanguageTokens.MovieCommandTitle, $"{Language.Current.DiscordCommandRequestGroupName.ToLower()} {Language.Current.DiscordCommandMovieRequestTitleName.ToLower()}" },
 
@@ -53,11 +59,11 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             message = message.Replace(LanguageTokens.IssueEnabledStart, string.Empty);
             message = message.Replace(LanguageTokens.IssueEnabledEnd, string.Empty);
 
-            await _context.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(true).WithContent(message));
+            return message;
         }
 
 
-        private string GenerateSlashList()
+        private static string GenerateSlashList()
         {
             string list = string.Empty;
 
@@ -77,7 +83,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             return list;
         }
 
-        private string GenerateSlashType(List<string> list)
+        private static string GenerateSlashType(List<string> list)
         {
             string commands = string.Empty;
             foreach (string i in list)
